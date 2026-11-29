@@ -11,6 +11,7 @@ import { useCustomTheme } from "@/lib/colorThemes";
 import { useColorScheme } from "@/lib/useColorScheme";
 import Animated, { withSpring } from "react-native-reanimated";
 import WatchedDateSheet from "./WatchedDateSheet";
+import dayjs from "dayjs";
 
 const iconSpring = { stiffness: 200, damping: 15 };
 
@@ -89,6 +90,12 @@ const MDFavWatched = ({ storedMovie }: Props) => {
 
   if (!storedMovie?.id) return;
 
+  // storedMovie.watched is a unix epoch (seconds). Right after toggling on, the store
+  // may not have the date yet, so fall back to today.
+  const watchedLabel = localWatched
+    ? (storedMovie.watched ? dayjs.unix(storedMovie.watched) : dayjs()).format("MMM D, YYYY")
+    : "Watched?";
+
   // Handle watched state with regular press.  Sets to today's date
   const handleWatched = () => {
     setLocalWatched((prev) => !prev);
@@ -158,7 +165,7 @@ const MDFavWatched = ({ storedMovie }: Props) => {
           )}
         </View>
         {/* Text flows normally */}
-        <Text className="text-black font-semibold px-2">Watched?</Text>
+        <Text className="text-black font-semibold px-2">{watchedLabel}</Text>
       </Pressable>
 
       <View className="mx-3" />

@@ -19,6 +19,7 @@ import { eventBus } from "@/store/eventBus";
 import MDDeleteButton from "./MDButtonDelete";
 import MDButtonAdd from "./MDButtonAdd";
 import MDTagsAnim from "./tagMovies/MDTagsAnim";
+import MDFavWatched from "./tagMovies/MDFavWatched";
 import HiddenContainers from "./MovieDetailsHiddenContainers";
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
 
@@ -148,6 +149,10 @@ const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
         {existsInSaved && (
           <View key={storedMovie?.id} className="my-[2]">
             <MDTagsAnim storedMovie={storedMovie} existsInSaved={existsInSaved} />
+            {/* WATCHED / FAVORITE */}
+            <View className="mx-2 mt-[4]">
+              <MDFavWatched storedMovie={storedMovie} />
+            </View>
           </View>
         )}
         {/* shouldRender is set inside requestAnimationFrame */}

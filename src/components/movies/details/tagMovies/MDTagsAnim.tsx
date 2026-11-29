@@ -20,7 +20,6 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import MDFavWatched from "./MDFavWatched";
 import { Button } from "@/components/ui/button";
 
 type Props = {
@@ -109,7 +108,6 @@ const MDTags = ({ storedMovie, existsInSaved }: Props) => {
               />
             ))}
           </TagCloudEnhanced>
-          <MDFavWatched storedMovie={storedMovie} />
         </View>
       )}
       {/* END */}
@@ -188,7 +186,6 @@ const MDTags = ({ storedMovie, existsInSaved }: Props) => {
             ))}
           </TagCloudEnhanced>
         </View>
-        <MDFavWatched storedMovie={storedMovie} />
       </Animated.View>
     </View>
   );
