@@ -28,6 +28,8 @@ interface WatchedDateSheetProps {
   onCancel: () => void;
   onConfirm: () => void;
   onDateChange: (date: Date) => void;
+  /** When provided, shows a Clear button that removes the watched date. */
+  onClear?: () => void;
 }
 
 const WatchedDateSheet: React.FC<WatchedDateSheetProps> = ({
@@ -37,6 +39,7 @@ const WatchedDateSheet: React.FC<WatchedDateSheetProps> = ({
   onCancel,
   onConfirm,
   onDateChange,
+  onClear,
 }) => {
   const handlePresentedChange = (presented: boolean) => {
     if (!presented) {
@@ -94,6 +97,14 @@ const WatchedDateSheet: React.FC<WatchedDateSheetProps> = ({
                 modifiers={[buttonStyle("bordered")]}
               />
               <Spacer />
+              {onClear && (
+                <Button
+                  label="Clear"
+                  role="destructive"
+                  onPress={onClear}
+                  modifiers={[buttonStyle("bordered")]}
+                />
+              )}
               <Button
                 label="Confirm"
                 onPress={onConfirm}

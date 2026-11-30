@@ -96,10 +96,15 @@ const MDFavWatched = ({ storedMovie }: Props) => {
     ? (storedMovie.watched ? dayjs.unix(storedMovie.watched) : dayjs()).format("MMM D, YYYY")
     : "Watched?";
 
-  // Handle watched state with regular press.  Sets to today's date
+  // Regular press: when not watched, mark watched with today's date.
+  // When already watched, open the date sheet at the stored watched date instead of clearing it.
   const handleWatched = () => {
-    setLocalWatched((prev) => !prev);
-    setTimeout(() => actions.toggleWatched(storedMovie.id, undefined, Date.now()), 200);
+    if (localWatched) {
+      openWatchedDate();
+      return;
+    }
+    setLocalWatched(true);
+    setTimeout(() => actions.toggleWatched(storedMovie.id, "on", Date.now()), 200);
   };
   const handleWatchedDate = (date: Date) => {
     setTimeout(() => actions.toggleWatched(storedMovie.id, "on", date.getTime()), 200);
@@ -121,6 +126,12 @@ const MDFavWatched = ({ storedMovie }: Props) => {
     setOpen(false);
   };
 
+  const clearWatchedDate = () => {
+    setOpen(false);
+    setLocalWatched(false);
+    setTimeout(() => actions.toggleWatched(storedMovie.id, "off"), 200);
+  };
+
   const handleFavorited = () => {
     setLocalFavorited((prev) => !prev);
     setTimeout(() => actions.toggleFavorited(storedMovie.id), 200);
@@ -136,6 +147,7 @@ const MDFavWatched = ({ storedMovie }: Props) => {
         onCancel={closeWatchedDate}
         onConfirm={confirmWatchedDate}
         onDateChange={setDraftDate}
+        onClear={localWatched ? clearWatchedDate : undefined}
       />
       <Pressable
         onPress={handleWatched}
