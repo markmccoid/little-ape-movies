@@ -22,6 +22,15 @@ import useMovieStore, { useMovieActions } from "@/store/store.shows";
 
 const PRESS_SPRING = { damping: 10, mass: 1, stiffness: 100 };
 
+// Shared layout for the drawer's menu rows so icons and labels line up.
+const ICON_SIZE = 20;
+const ROW_CLASS = "px-4 py-3 flex-row items-center gap-3";
+const DrawerRowIcon: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <View style={{ width: 26, height: 26, alignItems: "center", justifyContent: "center" }}>
+    {children}
+  </View>
+);
+
 type DrawerActionButtonProps = {
   disabled: boolean;
   onPress: () => void;
@@ -154,52 +163,44 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
             }
             navigation.closeDrawer();
           }}
-          className="mx-2"
         >
-          {/* <Link href="/home" className={`m-2  mx-2 border`} replace asChild> */}
-          <View
-            className="py-[5] flex-row items-center gap-3"
-            style={{
-              margin: 5,
-              // backgroundColor: activePath === "home" ? colors.secondary : "transparent",
-            }}
-          >
-            <SymbolView
-              name="house"
-              size={20}
-              weight="bold"
-              type="palette"
-              colors={[colors.text, colors.text]}
-            />
-            <Text className="text-lg ">Home</Text>
-            {/* {pathname === "/home" && <CheckSquareIcon />} */}
+          <View className={ROW_CLASS}>
+            <DrawerRowIcon>
+              <SymbolView
+                name="house"
+                size={ICON_SIZE}
+                weight="bold"
+                type="palette"
+                colors={[colors.text, colors.text]}
+              />
+            </DrawerRowIcon>
+            <Text className="text-lg">Home</Text>
           </View>
-          {/* </Link> */}
         </Pressable>
-        {/* </Pressable> */}
 
         {/* Divider Line */}
-        <View className="w-full border-b-hairline border-border" />
+        <View
+          style={{
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: colors.border,
+          }}
+        />
 
-        <Link href="/settings" className="m-2">
-          <View
-            className={`px-[5] py-[5] bg-card flex-row items-center gap-3 w-full`}
-            style={
-              {
-                // margin: 5,
-                // backgroundColor: activePath === "settings" ? colors.secondary : "transparent",
-              }
-            }
-          >
-            <SymbolView
-              name="gear"
-              size={20}
-              weight="bold"
-              type="palette"
-              colors={[colors.text, colors.text]}
-            />
-            <Text className="text-lg ">Settings</Text>
-          </View>
+        <Link href="/settings" asChild>
+          <Pressable>
+            <View className={ROW_CLASS}>
+              <DrawerRowIcon>
+                <SymbolView
+                  name="gear"
+                  size={ICON_SIZE}
+                  weight="bold"
+                  type="palette"
+                  colors={[colors.text, colors.text]}
+                />
+              </DrawerRowIcon>
+              <Text className="text-lg">Settings</Text>
+            </View>
+          </Pressable>
         </Link>
       </View>
       {/* Saved Filters ??? */}
@@ -214,11 +215,11 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
           );
         }}
       >
-        <View
-          className={`px-3 py-[10] bg-card flex-row items-center gap-3 w-full border-border border-t-hairline`}
-        >
-          <FilterIcon size={18} color={colors.primary} />
-          <Text className="text-lg ">Saved Filters</Text>
+        <View className={`${ROW_CLASS} bg-card border-border border-t-hairline`}>
+          <DrawerRowIcon>
+            <FilterIcon size={ICON_SIZE} color={colors.primary} />
+          </DrawerRowIcon>
+          <Text className="text-lg">Saved Filters</Text>
         </View>
       </Pressable>
       <View className="flex-1">
@@ -254,9 +255,9 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
           })}
         </ScrollView>
       </View>
-      <View className={`px-3 bg-card flex-row items-center gap-3 w-full `}>
+      <View className="bg-card">
         <Pressable
-          className="p-[10] ml-[-10] flex-row items-center gap-3 w-full"
+          className={ROW_CLASS}
           onPress={async () => {
             router.push({ pathname: "/(auth)/(drawer)/settings" });
             // Need the setTimeout so that the first push finishes before this route
@@ -266,14 +267,16 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
             );
           }}
         >
-          <SymbolView
-            name="slider.horizontal.3"
-            size={20}
-            weight="bold"
-            type="palette"
-            colors={[colors.text, colors.text]}
-          />
-          <Text className="text-lg ">Quick Sort</Text>
+          <DrawerRowIcon>
+            <SymbolView
+              name="slider.horizontal.3"
+              size={ICON_SIZE}
+              weight="bold"
+              type="palette"
+              colors={[colors.text, colors.text]}
+            />
+          </DrawerRowIcon>
+          <Text className="text-lg">Quick Sort</Text>
         </Pressable>
       </View>
       <ScrollView
@@ -304,15 +307,17 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
       </ScrollView>
       <View style={{ height: insets.bottom + 50 }} className="border-t border-border">
         <TouchableOpacity onPress={onLogout}>
-          <View className="h-[50] px-[20] py-[10] flex-row gap-4 items-center">
-            <SymbolView
-              name="rectangle.portrait.and.arrow.right.fill"
-              size={28}
-              weight="bold"
-              type="palette"
-              colors={[colors.text, colors.text]}
-            />
-            <Text className=" text-lg font-semibold">Sign Out</Text>
+          <View className={ROW_CLASS}>
+            <DrawerRowIcon>
+              <SymbolView
+                name="rectangle.portrait.and.arrow.right.fill"
+                size={ICON_SIZE}
+                weight="bold"
+                type="palette"
+                colors={[colors.text, colors.text]}
+              />
+            </DrawerRowIcon>
+            <Text className="text-lg font-semibold">Sign Out</Text>
           </View>
         </TouchableOpacity>
       </View>
