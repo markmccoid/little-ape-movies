@@ -1,5 +1,10 @@
 import { eventBus } from "./eventBus";
-import { getCurrentUser, signIn, User } from "./dataAccess/localStorage-users";
+import {
+  getCurrentUser,
+  normalizeStoredUsers,
+  signIn,
+  User,
+} from "./dataAccess/localStorage-users";
 import { initCurrentUserStorage } from "./dataAccess/storageAdapter";
 import { migrateAllMovieStorage, migrateUserMovieStorage } from "./dataAccess/movieDatabase";
 import useSettingsStore from "./store.settings";
@@ -22,6 +27,7 @@ const clearVolatileState = () => {
 };
 
 export const hydrateCurrentUserStores = async (): Promise<User | undefined> => {
+  normalizeStoredUsers();
   const currentUser = getCurrentUser();
   initCurrentUserStorage(currentUser);
   migrateAllMovieStorage(currentUser?.id);

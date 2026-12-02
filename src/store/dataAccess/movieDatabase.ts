@@ -660,7 +660,12 @@ const importLegacySnapshot = (userId: string, snapshot: LegacySnapshot) => {
   });
 };
 
+const isValidUserId = (userId: unknown): userId is string =>
+  typeof userId === "string" && userId.length > 0;
+
 export const migrateUserMovieStorage = (userId: string) => {
+  // A missing id would hit NOT NULL on user_id and block startup on every launch.
+  if (!isValidUserId(userId)) return;
   const db = getMovieDatabase();
   const existing = db.getFirstSync<{ user_id: string }>(
     "SELECT user_id FROM movie_storage_migrations WHERE user_id = ?",
@@ -672,8 +677,8 @@ export const migrateUserMovieStorage = (userId: string) => {
 };
 
 export const migrateAllMovieStorage = (currentUserId: string | undefined) => {
-  const userIds = new Set((getAllUsers() ?? []).map((user) => user.id));
-  if (currentUserId) userIds.add(currentUserId);
+  const userIds = new Set((getAllUsers() ?? []).map((user) => user?.id).filter(isValidUserId));
+  if (isValidUserId(currentUserId)) userIds.add(currentUserId);
   for (const userId of userIds) migrateUserMovieStorage(userId);
 };
 

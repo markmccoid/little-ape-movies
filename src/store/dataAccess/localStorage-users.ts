@@ -14,6 +14,48 @@ export type User = {
   id: string;
   name: string;
 };
+//~~ LEGACY USER CONVERSION ----------------------------------------------
+// Before Jan 2025 users were stored as plain name strings and their data
+// lived in the `${name}.storage` MMKV store. Using the name as the id keeps
+// that store, so a converted user still sees their movies and settings.
+const toUser = (value: unknown): User | undefined => {
+  if (typeof value === "string") return value ? { id: value, name: value } : undefined;
+  if (typeof value !== "object" || value === null) return undefined;
+  const { id, name } = value as { id?: unknown; name?: unknown };
+  if (typeof id === "string" && id) return { id, name: typeof name === "string" ? name : id };
+  if (typeof name === "string" && name) return { id: name, name };
+  return undefined;
+};
+
+// Rewrites stored users and currentUser as { id, name } objects. Entries that
+// can't be converted are dropped. Safe to call on every launch.
+export const normalizeStoredUsers = () => {
+  const rawUsers: unknown = getItem("users");
+  const rawCurrent: unknown = getItem("currentUser");
+
+  const users: User[] = [];
+  const seen = new Set<string>();
+  const addUser = (user: User | undefined) => {
+    if (!user || seen.has(user.id)) return;
+    seen.add(user.id);
+    users.push(user);
+  };
+  if (Array.isArray(rawUsers)) rawUsers.forEach((value) => addUser(toUser(value)));
+
+  const currentUser = toUser(rawCurrent);
+  addUser(currentUser);
+
+  if (rawUsers !== undefined || users.length > 0) {
+    if (JSON.stringify(rawUsers) !== JSON.stringify(users)) setItem("users", users);
+  }
+  if (rawCurrent !== undefined) {
+    if (!currentUser) removeItem("currentUser");
+    else if (JSON.stringify(rawCurrent) !== JSON.stringify(currentUser)) {
+      setItem("currentUser", currentUser);
+    }
+  }
+};
+
 //~~ Register/ADD New User (add to users array in storage)
 export const addNewUser = (newUserName: string) => {
   const existingUsers = (getItem("users") as User[]) || [];
