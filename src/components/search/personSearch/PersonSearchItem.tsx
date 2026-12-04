@@ -2,7 +2,7 @@ import { View, Text, TouchableOpacity, Pressable } from "react-native";
 import React from "react";
 import { getPersonDetails, SearchForPerson_Results } from "@markmccoid/tmdb_api";
 import MovieImage from "@/components/common/MovieImage";
-import { Link, useNavigation, useRouter } from "expo-router";
+import { Link } from "expo-router";
 import * as Linking from "expo-linking";
 import { IMDBIcon, MovieIcon } from "@/components/common/Icons";
 
@@ -11,8 +11,6 @@ type Props = {
   imageWidth: number;
 };
 const PersonSearchItem = ({ person, imageWidth }: Props) => {
-  const navigation = useNavigation();
-  const router = useRouter();
   const openImdb = async () => {
     const details = await getPersonDetails(person.id);
     const imdbId = details.data.imdbId;
@@ -23,15 +21,7 @@ const PersonSearchItem = ({ person, imageWidth }: Props) => {
     });
   };
   return (
-    <Pressable
-      className="mb-4"
-      onPress={() => {
-        router.push({
-          pathname: "/(auth)/(drawer)/(tabs)/search/personmovies/[personId]",
-          params: { personId: String(person.id), personName: person.name },
-        });
-      }}
-    >
+    <View className="mb-4">
       <Pressable className="absolute z-10 top-[-10] right-[-4]" onPress={openImdb}>
         <View className="bg-black w-[39] h-[38] absolute mt-1" />
         <IMDBIcon
@@ -41,11 +31,31 @@ const PersonSearchItem = ({ person, imageWidth }: Props) => {
         />
       </Pressable>
       <View key={person.id} className="border-hairline rounded-lg overflow-hidden">
-        <MovieImage
-          posterURL={person.profileImageURL}
-          title={person.name}
-          imageWidth={imageWidth}
-        />
+        {/* The photo is the zoom source for the person page (iOS only; a plain push elsewhere). */}
+        <Link
+          href={{
+            pathname: "/search/person/[personId]",
+            params: {
+              personId: String(person.id),
+              personName: person.name,
+              ...(person.profileImageURL ? { personImage: person.profileImageURL } : {}),
+            },
+          }}
+          asChild
+        >
+          <Link.AppleZoom>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${person.name}, view movies and TV shows`}
+            >
+              <MovieImage
+                posterURL={person.profileImageURL}
+                title={person.name}
+                imageWidth={imageWidth}
+              />
+            </Pressable>
+          </Link.AppleZoom>
+        </Link>
         <TouchableOpacity onPress={openImdb}>
           <View className="mt-[-5] bg-primary" style={{ width: imageWidth }}>
             <Text
@@ -58,7 +68,7 @@ const PersonSearchItem = ({ person, imageWidth }: Props) => {
           </View>
         </TouchableOpacity>
       </View>
-    </Pressable>
+    </View>
   );
   return (
     <View>
