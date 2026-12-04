@@ -1,8 +1,9 @@
 import { View, Dimensions, Image, Text, Pressable } from "react-native";
 import React, { useState } from "react";
-import { CastType, getPersonDetails, movieCredits_typedef } from "@markmccoid/tmdb_api";
-import * as Linking from "expo-linking";
-import { getProfileImage, getProfileImageIndex } from "@/utils/utils";
+import { movieCredits_typedef } from "@markmccoid/tmdb_api";
+import { Link, usePathname } from "expo-router";
+import { getProfileImage } from "@/utils/utils";
+import { personPathnameFor } from "@/components/person/personRoutes";
 
 const { width, height } = Dimensions.get("window");
 // Images 300 x 450
@@ -24,19 +25,11 @@ const availableWidthForImages = width - totalSideMargins - totalGaps - borderWid
 const imageWidth = availableWidthForImages / numberOfImages;
 const imageHeight = imageWidth * 1.5;
 
-const getPersonIMDBId = async (personId: number) => {
-  try {
-    const { data } = await getPersonDetails(personId);
-    return data.imdbId;
-  } catch (e) {
-    console.log("ERROR Getting Person Details", e);
-  }
-};
-
 type Props = {
   castInfo: movieCredits_typedef["data"]["cast"][number];
 };
 const CastMember = ({ castInfo }: Props) => {
+  const pathname = usePathname();
   // const castPicURL =  getProfileImage(castInfo.name)
   const isDefaultImage = !castInfo?.profileURL;
   const castPicURL = castInfo?.profileURL
@@ -45,42 +38,54 @@ const CastMember = ({ castInfo }: Props) => {
 
   return (
     <View className="px-[5] my-[4]">
-      <Pressable
-        onPress={async () => {
-          const imdbPersonId = await getPersonIMDBId(castInfo?.personId);
-          console.log(imdbPersonId);
-          Linking.openURL(`imdb:///name/${imdbPersonId}`).catch((err) => {
-            Linking.openURL(`https://www.imdb.com/name/${imdbPersonId}/`);
-            // Linking.openURL("https://apps.apple.com/us/app/imdb-movies-tv-shows/id342792525");
-          });
+      {/* The photo is the zoom source: the person page grows out of it and shrinks back
+          into it on dismiss (iOS only; a plain push elsewhere). The pathname keeps the push
+          in the current tab's stack (Home or Search), like movie detail. */}
+      <Link
+        href={{
+          pathname: personPathnameFor(pathname),
+          params: {
+            personId: String(castInfo.personId),
+            personName: castInfo.name,
+            // Lets the person page draw this same photo before its details load.
+            ...(castInfo.profileURL ? { personImage: castInfo.profileURL } : {}),
+          },
         }}
+        asChild
       >
-        <View
-          className="bg-white"
-          style={{
-            borderRadius: 30,
-            borderColor: "red",
-            borderWidth: isDefaultImage ? 1 : 0,
-            shadowColor: "#000000",
-            shadowOffset: {
-              width: 0,
-              height: 0,
-            },
-            shadowOpacity: 0.8,
-            shadowRadius: 4,
-          }}
-        >
-          <Image
-            source={castPicURL}
-            style={{
-              width: imageWidth,
-              height: imageHeight,
-              resizeMode: "cover",
-              borderRadius: 30,
-            }}
-          />
-        </View>
-      </Pressable>
+        <Link.AppleZoom>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${castInfo?.name}, view movies and TV shows`}
+          >
+            <View
+              className="bg-white"
+              style={{
+                borderRadius: 30,
+                borderColor: "red",
+                borderWidth: isDefaultImage ? 1 : 0,
+                shadowColor: "#000000",
+                shadowOffset: {
+                  width: 0,
+                  height: 0,
+                },
+                shadowOpacity: 0.8,
+                shadowRadius: 4,
+              }}
+            >
+              <Image
+                source={castPicURL}
+                style={{
+                  width: imageWidth,
+                  height: imageHeight,
+                  resizeMode: "cover",
+                  borderRadius: 30,
+                }}
+              />
+            </View>
+          </Pressable>
+        </Link.AppleZoom>
+      </Link>
       {/* Actor Name and Character Name */}
 
       <View

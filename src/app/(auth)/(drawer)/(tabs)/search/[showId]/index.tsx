@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { useGlobalSearchParams, useNavigation, type NativeStackNavigationOptions } from "expo-router";
+import { useLocalSearchParams, useNavigation, type NativeStackNavigationOptions } from "expo-router";
 import MovieDetailsContainer from "@/components/movies/details/MovieDetailsContainer";
 import { View, Text, Image, Dimensions } from "react-native";
 import { useShow } from "@/store/store.shows";
@@ -9,8 +9,10 @@ import MDImageDescRow from "@/components/movies/details/MDImageDescRow";
 const { width, height: screenHeight } = Dimensions.get("window");
 
 const MovieDetailSearch = () => {
-  const { showId } = useGlobalSearchParams<{ showId: string }>();
-  console.log("MOVIE ID SEARCH---", showId);
+  // Local, not global: global params follow whichever route is focused, so while a
+  // person or another movie is pushed on top, this hidden screen would lose its showId
+  // and re-render blank, then rebuild when the user comes back.
+  const { showId } = useLocalSearchParams<{ showId: string }>();
   const { data: savedMovie } = useShow(parseInt(showId));
   const storedMovie = savedMovie ?? undefined;
 

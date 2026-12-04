@@ -7,6 +7,7 @@ import {
   movieDetailImageModalOptions,
   movieDetailScreenOptions,
 } from "@/components/movies/details/movieDetailScreenOptions";
+import { personScreenGetId, personScreenOptions } from "@/components/person/personRoutes";
 const HomeLayout = () => {
   const { filteredCount, isLoading } = useMovies();
   return (
@@ -29,6 +30,11 @@ const HomeLayout = () => {
         getId={movieDetailGetId}
       />
       <Stack.Screen name="[showId]/detailimagemodal" options={movieDetailImageModalOptions} />
+      <Stack.Screen
+        name="person/[personId]"
+        options={personScreenOptions}
+        getId={personScreenGetId}
+      />
       <Stack.Screen name="filtermodal" options={{ presentation: "modal", headerShown: false }} />
     </Stack>
   );

@@ -6,6 +6,7 @@ import {
   movieDetailImageModalOptions,
   movieDetailScreenOptions,
 } from "@/components/movies/details/movieDetailScreenOptions";
+import { personScreenGetId, personScreenOptions } from "@/components/person/personRoutes";
 
 export const unstable_settings = {
   initialRouteName: "index",
@@ -21,8 +22,11 @@ const SearchLayout = () => {
         getId={movieDetailGetId}
       />
       <Stack.Screen name="[showId]/detailimagemodal" options={movieDetailImageModalOptions} />
-
-      <Stack.Screen name="personmovies/[personId]" />
+      <Stack.Screen
+        name="person/[personId]"
+        options={personScreenOptions}
+        getId={personScreenGetId}
+      />
     </Stack>
   );
 };
