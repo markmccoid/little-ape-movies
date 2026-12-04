@@ -1,13 +1,18 @@
-import { View, Text } from "react-native";
 import React from "react";
 import { Stack } from "expo-router";
-import { useCustomTheme } from "@/lib/colorThemes";
 
 const TagsLayout = () => {
-  const { colors } = useCustomTheme();
   return (
-    <Stack screenOptions={{}}>
-      <Stack.Screen name="index" options={{ headerStyle: { backgroundColor: colors.card } }} />
+    <Stack>
+      <Stack.Screen
+        name="index"
+        options={{
+          // Transparent Liquid Glass header, matching the Movies screen.
+          // TagMaintContainer pads its list below the header.
+          headerTransparent: true,
+          headerShadowVisible: false,
+        }}
+      />
     </Stack>
   );
 };

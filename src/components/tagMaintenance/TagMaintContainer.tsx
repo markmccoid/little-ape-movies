@@ -9,8 +9,9 @@ import React, {
 import { Alert, Pressable, Text, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Tag, useMovieActions, useTags } from "@/store/store.shows";
 
-import { PlusCircle } from "@/lib/icons/PlusCircle";
-import { useNavigation, type NativeStackNavigationOptions } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { useNavigation, useTheme, type NativeStackNavigationOptions } from "expo-router";
+import { useHeaderHeight } from "expo-router/build/react-navigation/elements/index";
 import TagMaintItem from "./TagMaintItem";
 import DragDropEntry, { TScrollFunctions } from "@/components/common/DragAndSort/DragDropEntry";
 import DragItem from "@/components/common/DragAndSort/DragItem";
@@ -20,6 +21,7 @@ import { GripHorizontal } from "@/lib/icons/GripHorizontals";
 
 const HeaderRight = () => {
   const actions = useMovieActions();
+  const { colors } = useTheme();
   const handleNewTagPrompt = () => {
     Alert.prompt(
       "Enter New Tag",
@@ -54,8 +56,13 @@ const HeaderRight = () => {
   };
 
   return (
-    <Pressable onPress={handleNewTagPrompt}>
-      <PlusCircle />
+    <Pressable
+      onPress={handleNewTagPrompt}
+      className="items-center justify-center py-1 px-2"
+      accessibilityRole="button"
+      accessibilityLabel="Add tag"
+    >
+      <SymbolView name="plus" size={22} weight="medium" tintColor={colors.primary} />
     </Pressable>
   );
 };
@@ -64,6 +71,7 @@ export default function TagMaintContainer() {
   const tags = useTags();
   const navigation = useNavigation();
   const actions = useMovieActions();
+  const headerHeight = useHeaderHeight();
   const [localTags, setLocalTags] = useState<Tag[]>();
 
   useEffect(() => {
@@ -83,7 +91,9 @@ export default function TagMaintContainer() {
   };
 
   return (
-    <View className="flex-1">
+    // The header is transparent, so start the list below it. Padding (not a
+    // scroll inset) keeps DragDropEntry's drag auto-scroll math based at 0.
+    <View className="flex-1" style={{ paddingTop: headerHeight }}>
       <DragDropEntry
         scrollStyles={{ width: "100%", height: "30%" }}
         updatePositions={(positions) =>
