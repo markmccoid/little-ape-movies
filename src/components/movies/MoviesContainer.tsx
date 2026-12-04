@@ -133,8 +133,17 @@ const MoviesContainer = () => {
     }, 400);
   };
 
+  // Only a user's pull should drag the search bar out. iOS also moves contentOffset
+  // on its own (inset changes when tabs switch or the tab bar minimizes), and those
+  // scroll events must not leave the bar peeking out below the header.
+  const isDragging = useSharedValue(false);
+
   const scrollHandler = useAnimatedScrollHandler({
+    onBeginDrag: () => {
+      isDragging.value = true;
+    },
     onEndDrag: () => {
+      isDragging.value = false;
       if (snapAfterClose.value) runOnJS(settleAfterDrag)();
     },
     onMomentumEnd: (event) => {
@@ -149,14 +158,22 @@ const MoviesContainer = () => {
         runOnJS(setSearchOpen)(true);
         // searchY.value = withTiming(3);
         // return;
-      } else if (offsetY > 25 && titleSearchValue?.length === 0) {
+      } else if (offsetY > 25 && !titleSearchValue) {
         if (searchOpen) snapAfterClose.value = true;
         runOnJS(setSearchOpen)(false);
         searchY.value = withTiming(-40);
         return;
       }
 
-      searchY.value = searchOpen ? withTiming(3) : -40 + animHeight.value;
+      if (searchOpen) {
+        searchY.value = withTiming(3);
+      } else if (isDragging.value) {
+        // Follow the pull, but never past fully revealed.
+        searchY.value = Math.min(-40 + animHeight.value, 0);
+      } else {
+        // Bounce-back after release, or a system-driven offset change: tuck it away.
+        searchY.value = withTiming(-40);
+      }
     },
   });
 
@@ -175,8 +192,18 @@ const MoviesContainer = () => {
     index,
   });
 
+  // Read inside the focus effect without re-running it whenever search toggles.
+  const searchOpenRef = React.useRef(searchOpen);
+  searchOpenRef.current = searchOpen;
+
   useFocusEffect(
     React.useCallback(() => {
+      // Coming back from another tab: if the search is closed, make sure it is
+      // fully hidden in case an inset change nudged it while we were away.
+      if (!searchOpenRef.current) {
+        isDragging.value = false;
+        searchY.value = -40;
+      }
       setTimeout(() => setHideAll(false), 0);
       return () => {
         setTimeout(() => setHideAll(true), 0);
