@@ -1,3 +1,5 @@
+import { useCustomTheme } from "@/lib/colorThemes";
+import { useDetailPanelColors } from "@/components/movies/details/MDBackground";
 import React, { ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, Pressable, ViewStyle } from "react-native";
 import { ExpandDownIcon, CollapseUpIcon } from "@/components/common/Icons";
@@ -97,13 +99,15 @@ const HiddenContainerAnimated: React.FC<Props> = ({
     opacity: contentOpacity.value,
   }));
 
+  const panelColors = useDetailPanelColors();
+  const { colors: themeColors } = useCustomTheme();
   return (
     <View
       style={{
         flex: 1,
-        backgroundColor: "#ffffff85",
-        borderTopColor: "#777",
-        borderBottomColor: "#777",
+        backgroundColor: panelColors.bar,
+        borderTopColor: panelColors.border,
+        borderBottomColor: panelColors.border,
         borderBottomWidth: StyleSheet.hairlineWidth, //viewContents ? StyleSheet.hairlineWidth : StyleSheet.hairlineWidth,
         borderTopWidth: StyleSheet.hairlineWidth,
       }}
@@ -113,9 +117,8 @@ const HiddenContainerAnimated: React.FC<Props> = ({
         style={({ pressed }) => [
           {
             flex: 1,
-            borderBottomColor: "#777",
+            borderBottomColor: panelColors.border,
             borderBottomWidth: 1,
-            backgroundColor: "#ffffff77",
             opacity: pressed ? 0.6 : 1,
           },
         ]}
@@ -123,11 +126,11 @@ const HiddenContainerAnimated: React.FC<Props> = ({
       >
         <View className="flex-row justify-between items-center">
           <View className="pl-4">
-            <Text style={{ fontSize: 20, fontWeight: "bold", marginRight: 15 }}>{title}</Text>
+            <Text style={{ fontSize: 20, fontWeight: "bold", marginRight: 15, color: themeColors.text }}>{title}</Text>
           </View>
           <View className="pr-4">
             <Animated.View style={chevronStyle}>
-              <ExpandDownIcon size={20} />
+              <ExpandDownIcon size={20} color={themeColors.text} />
             </Animated.View>
           </View>
         </View>

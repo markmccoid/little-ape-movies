@@ -163,7 +163,7 @@ const MDFavWatched = ({ storedMovie }: Props) => {
               exiting={selectedIconExiting}
               style={{ position: "absolute" }}
             >
-              <Eye className="color-black" fill={colors.includeGreen} size={30} strokeWidth={1} />
+              <Eye color={colors.text} fill={colors.includeGreen} size={30} strokeWidth={1} />
             </Animated.View>
           ) : (
             <Animated.View
@@ -172,12 +172,12 @@ const MDFavWatched = ({ storedMovie }: Props) => {
               exiting={unselectedIconExiting}
               style={{ position: "absolute" }}
             >
-              <EyeOff className="color-black" fill={"white"} size={25} strokeWidth={1} />
+              <EyeOff color={colors.text} fill={"white"} size={25} strokeWidth={1} />
             </Animated.View>
           )}
         </View>
         {/* Text flows normally */}
-        <Text className="text-black font-semibold px-2">{watchedLabel}</Text>
+        <Text className="font-semibold px-2" style={{ color: colors.text }}>{watchedLabel}</Text>
       </Pressable>
 
       <View className="mx-3" />
@@ -191,7 +191,7 @@ const MDFavWatched = ({ storedMovie }: Props) => {
               exiting={selectedIconExiting}
               style={{ position: "absolute" }}
             >
-              <Sparkles className="color-black" fill={"yellow"} size={30} strokeWidth={1} />
+              <Sparkles color={colors.text} fill={"yellow"} size={30} strokeWidth={1} />
             </Animated.View>
           ) : (
             <Animated.View
@@ -200,12 +200,12 @@ const MDFavWatched = ({ storedMovie }: Props) => {
               exiting={unselectedIconExiting}
               style={{ position: "absolute" }}
             >
-              <Sparkle className="color-black" fill="white" size={25} strokeWidth={1} />
+              <Sparkle color={colors.text} fill="white" size={25} strokeWidth={1} />
             </Animated.View>
           )}
         </View>
         {/* Text flows normally */}
-        <Text className="text-black font-semibold px-2">Favorite?</Text>
+        <Text className="font-semibold px-2" style={{ color: colors.text }}>Favorite?</Text>
       </Pressable>
     </View>
   );

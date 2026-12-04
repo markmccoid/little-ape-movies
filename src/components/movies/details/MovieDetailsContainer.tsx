@@ -2,13 +2,12 @@ import {
   Image,
   View,
   ScrollView,
-  useColorScheme,
   Text,
   Pressable,
   TouchableOpacity,
 } from "react-native";
-import React, { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { Link, useRouter, useNavigation, type NativeStackNavigationOptions } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
+import { Link, useRouter, useNavigation } from "expo-router";
 import { MovieDetails, useMovieDetailData, useOMDBData } from "@/store/dataHooks";
 import { useMovieActions, useShow } from "@/store/store.shows";
 import { movieSearchByTitle_Results } from "@markmccoid/tmdb_api";
@@ -21,13 +20,10 @@ import MDButtonAdd from "./MDButtonAdd";
 import MDTagsAnim from "./tagMovies/MDTagsAnim";
 import MDFavWatched from "./tagMovies/MDFavWatched";
 import HiddenContainers from "./MovieDetailsHiddenContainers";
-import { useBottomTabBarHeight } from "expo-router/js-tabs";
 
 const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
   const router = useRouter();
-  const tabBarHeight = useBottomTabBarHeight();
 
-  const colorScheme = useColorScheme();
   const navigation = useNavigation();
   const movieActions = useMovieActions();
   const { data: savedMovie } = useShow(movieId);
@@ -56,27 +52,8 @@ const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
   const handleAddMovie = useCallback(async () => {
     if (!movieDetails) return;
     await movieActions.addShow(movieDetails);
-  }, [isLoading]);
+  }, [movieDetails]);
 
-  //~~ --------------------------------
-  //~~ Setup Header Right Components
-  const HeaderRight = () => (
-    <MDDeleteButton movieId={storedMovie?.id} removeShow={movieActions.removeShow} />
-  );
-  const HeaderRightAdd = () => {
-    return <MDButtonAdd addShow={handleAddMovie} />;
-  };
-  //~~ --------------------------------
-
-  // Sets the title and Header icons
-  // needs to update
-  useLayoutEffect(() => {
-    const options: NativeStackNavigationOptions = {
-      // title: movieTitle || "", //storedMovie?.title || movieDetails?.title || "",
-      headerRight: existsInSaved ? HeaderRight : HeaderRightAdd,
-    };
-    navigation.setOptions(options);
-  }, [movieId, existsInSaved, movieTitle, isLoading, colorScheme]);
 
   // Once we are focused and not loading, update the local state
   // Local state will be used to update the component
@@ -97,29 +74,22 @@ const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
 
   return (
     <View className="flex-1">
-      {existsInSaved && storedMovie?.posterURL && (
-        <Image
-          source={{ uri: storedMovie?.posterURL }}
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 0,
-            opacity: 0.2,
-            resizeMode: "contain",
-          }}
-        />
+      {/* Header right: native SF Symbol bar button (delete when saved, add otherwise). */}
+      {existsInSaved ? (
+        <MDDeleteButton movieId={storedMovie?.id} removeShow={movieActions.removeShow} />
+      ) : (
+        <MDButtonAdd addShow={handleAddMovie} />
       )}
 
       <ScrollView
         style={{
           paddingTop: 5,
           flexGrow: 1,
-          marginBottom: tabBarHeight,
         }}
-        contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingBottom: tabBarHeight + 15 }}
+        // The header and the native tab bar are both translucent; iOS insets the
+        // content below the header and above the tab bar.
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingBottom: 15 }}
       >
         {/* IMAGE and DESC */}
         <View>
@@ -128,6 +98,7 @@ const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
             storedMovie={storedMovie}
             existsInSaved={existsInSaved}
             detailsFailed={isError}
+            isZoomTarget
           />
         </View>
 

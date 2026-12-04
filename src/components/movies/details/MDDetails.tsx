@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { Image } from "expo-image";
 import React from "react";
+import { useCustomTheme } from "@/lib/colorThemes";
 import { MovieDetails, OMDBData } from "@/store/dataHooks";
 import { addDelimitersToArray, formatAsUSDCurrency, formatTime } from "@/utils/utils";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -15,6 +16,8 @@ type Props = {
   omdbLoading: boolean;
 };
 const MDDetails = ({ movieDetails, omdbData, detailsLoading, omdbLoading }: Props) => {
+  const { colors } = useCustomTheme();
+  const textColor = { color: colors.text };
   return (
     <View className="">
       <MDBackground />
@@ -23,9 +26,9 @@ const MDDetails = ({ movieDetails, omdbData, detailsLoading, omdbLoading }: Prop
         {/* Left Side Info */}
         <View className="flex-col">
           <View className="flex-row">
-            <Text style={styles.textLabel}>Released:</Text>
+            <Text style={[styles.textLabel, textColor]}>Released:</Text>
             {movieDetails?.id ? (
-              <Text style={styles.textDesc}>{movieDetails?.releaseDate?.formatted}</Text>
+              <Text style={[styles.textDesc, textColor]}>{movieDetails?.releaseDate?.formatted}</Text>
             ) : detailsLoading ? (
               <View className="flex-1 justify-center">
                 <Skeleton className=" h-3" />
@@ -34,9 +37,9 @@ const MDDetails = ({ movieDetails, omdbData, detailsLoading, omdbLoading }: Prop
           </View>
 
           <View className="flex-row">
-            <Text style={styles.textLabel}>Length:</Text>
+            <Text style={[styles.textLabel, textColor]}>Length:</Text>
             {movieDetails?.id ? (
-              <Text style={styles.textDesc}>
+              <Text style={[styles.textDesc, textColor]}>
                 {movieDetails?.runtime && formatTime(movieDetails.runtime).verbose}
               </Text>
             ) : detailsLoading ? (
@@ -44,11 +47,11 @@ const MDDetails = ({ movieDetails, omdbData, detailsLoading, omdbLoading }: Prop
                 <Skeleton className=" h-3" />
               </View>
             ) : null}
-            <Text style={styles.textLabel} className="ml-1">
+            <Text style={[styles.textLabel, textColor]} className="ml-1">
               Rated:
             </Text>
             {omdbData?.rated ? (
-              <Text className="font-semibold ml-1">({omdbData?.rated})</Text>
+              <Text className="font-semibold ml-1" style={textColor}>({omdbData?.rated})</Text>
             ) : omdbLoading ? (
               <View className="flex-1 justify-center">
                 <Skeleton className=" h-3" />
@@ -58,8 +61,8 @@ const MDDetails = ({ movieDetails, omdbData, detailsLoading, omdbLoading }: Prop
 
           {movieDetails?.budget !== 0 && (
             <View className="flex-row">
-              <Text style={styles.textLabel}>Budget:</Text>
-              <Text style={styles.textDesc}>
+              <Text style={[styles.textLabel, textColor]}>Budget:</Text>
+              <Text style={[styles.textDesc, textColor]}>
                 {typeof movieDetails?.budget === "number"
                   ? formatAsUSDCurrency(movieDetails.budget, false)
                   : undefined}
@@ -69,9 +72,9 @@ const MDDetails = ({ movieDetails, omdbData, detailsLoading, omdbLoading }: Prop
         </View>
         {/* Right Side Info */}
         <View className="flex-1 ml-4">
-          <Text style={styles.textLabel}>Genres:</Text>
+          <Text style={[styles.textLabel, textColor]}>Genres:</Text>
           <View className="flex-row gap-2">
-            <Text numberOfLines={2} style={styles.textDesc}>
+            <Text numberOfLines={2} style={[styles.textDesc, textColor]}>
               {addDelimitersToArray(movieDetails?.genres ?? [], ", ")}
             </Text>
           </View>

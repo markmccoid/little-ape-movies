@@ -5,6 +5,7 @@ import { MovieDetails } from "@/store/dataHooks";
 import useDetailImageSize from "@/hooks/useDetailImageSize";
 import { ShowItemType, useMovieActions } from "@/store/store.shows";
 import AnimDetailImage from "./AnimDetailImage";
+import { Link } from "expo-router";
 
 import MDDetailContextMenu from "./MDDetailContextMenu";
 import MDBackground from "./MDBackground";
@@ -18,9 +19,18 @@ type Props = {
   movieDetails: MovieDetails | undefined;
   storedMovie: ShowItemType | undefined;
   detailsFailed: boolean;
+  /** Marks this row's poster as the landing spot for the zoom transition from a movie card.
+   *  Only the visible row sets it; the detail routes also render a hidden pre-warm copy. */
+  isZoomTarget?: boolean;
 };
 
-const MDImageDescRow = ({ existsInSaved, movieDetails, storedMovie, detailsFailed }: Props) => {
+const MDImageDescRow = ({
+  existsInSaved,
+  movieDetails,
+  storedMovie,
+  detailsFailed,
+  isZoomTarget = false,
+}: Props) => {
   const posterURL = storedMovie?.posterURL || movieDetails?.posterURL;
   const actions = useMovieActions();
   const { colors } = useCustomTheme();
@@ -68,7 +78,14 @@ const MDImageDescRow = ({ existsInSaved, movieDetails, storedMovie, detailsFaile
               </Animated.View>
             )}
             {/* Poster IMAGE */}
-            <AnimDetailImage existsInSaved={existsInSaved} posterURL={posterURL} />
+            {isZoomTarget ? (
+              // Does nothing unless the screen was opened from a Link.AppleZoom source.
+              <Link.AppleZoomTarget>
+                <AnimDetailImage existsInSaved={existsInSaved} posterURL={posterURL} />
+              </Link.AppleZoomTarget>
+            ) : (
+              <AnimDetailImage existsInSaved={existsInSaved} posterURL={posterURL} />
+            )}
           </View>
         </MDDetailContextMenu>
 
@@ -90,6 +107,7 @@ const MDImageDescRow = ({ existsInSaved, movieDetails, storedMovie, detailsFaile
 
 const Overview = ({ overview }: { overview: string | undefined }) => {
   const { imageWidth, imageHeight } = useDetailImageSize();
+  const { colors } = useCustomTheme();
 
   return (
     <ScrollView
@@ -97,7 +115,7 @@ const Overview = ({ overview }: { overview: string | undefined }) => {
       contentContainerStyle={{ paddingBottom: 10 }}
     >
       <Animated.Text
-        style={{ fontSize: 16 }}
+        style={{ fontSize: 16, color: colors.text }}
         // entering={FadeInRight.duration(700)}
       >
         {overview}

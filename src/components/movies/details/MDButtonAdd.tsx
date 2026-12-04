@@ -1,35 +1,32 @@
 import React, { useState } from "react";
-import { TouchableOpacity, View, Text, ActivityIndicator } from "react-native";
-import { useCustomTheme } from "@/lib/colorThemes";
-import { SymbolView } from "expo-symbols";
+import { Stack } from "expo-router";
+
 type Props = {
   addShow: () => Promise<void>;
 };
 
+/** Native header bar button (UIBarButtonItem) that adds the movie to the library. */
 const MDButtonAdd = ({ addShow }: Props) => {
   const [isProcessing, setIsProcessing] = useState(false);
-  const { colors } = useCustomTheme();
   const handleAdd = async () => {
     if (isProcessing) return;
     setIsProcessing(true);
-    await new Promise((resolve) => setTimeout(() => resolve("done"), 0));
-    await addShow();
-    setIsProcessing(false);
+    try {
+      await addShow();
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
-  if (isProcessing) {
-    return <ActivityIndicator size="small" />;
-  }
   return (
-    <TouchableOpacity
-      disabled={isProcessing}
-      onPress={handleAdd}
-      className={`items-center justify-center py-1 px-2 ${
-        isProcessing ? "opacity-50" : ""
-      }`}
-    >
-      <SymbolView name="plus.app" tintColor={colors.text} size={30} />
-    </TouchableOpacity>
+    <Stack.Toolbar placement="right">
+      <Stack.Toolbar.Button
+        icon="plus"
+        accessibilityLabel="Add to library"
+        disabled={isProcessing}
+        onPress={handleAdd}
+      />
+    </Stack.Toolbar>
   );
 };
 
