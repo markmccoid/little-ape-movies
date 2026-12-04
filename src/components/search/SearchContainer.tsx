@@ -7,7 +7,6 @@ import { useMovieActions } from "@/store/store.shows";
 import { SymbolView } from "expo-symbols";
 import useSettingsStore from "@/store/store.settings";
 import useImageSize from "@/hooks/useImageSize";
-import { useFocusEffect } from "expo-router";
 import Animated, {
   BounceIn,
   BounceInLeft,
@@ -34,27 +33,12 @@ const SearchContainer = ({ movies, fetchNextPage }: Props) => {
   const movieActions = useMovieActions();
   const fetchNextPageFunc = fetchNextPage ? fetchNextPage : () => {};
   const flatListRef = useRef<FlatList>(null);
-  const [isMovieLoading, setIsMovieLoading] = useState(false);
-  //! - - - -- - - -- - - -- - - -- - - -
-  //! This useFocusEffect is used in conjunction with the isMovieLoading state
-  //!  that is passed to MovieItem.
-  //!  When a MovieItem is pressed, it sets the state and all other items won't allow a press
-  //!  useFocusEffect resets the state.  This seems to be an issue with how slowly the navigation transitions.
-  //! - - - -- - - -- - - -- - - -- - - -
-  useFocusEffect(
-    useCallback(() => {
-      setIsMovieLoading(false);
-    }, [])
-  );
-
   const renderItem = useCallback(
     ({ item, index }: { item: MovieSearchResults; index: number }) => {
       return (
         <Animated.View entering={FadeInRight} exiting={FadeOut}>
           <SearchResult
             movie={item}
-            isMovieLoading={isMovieLoading}
-            setIsMovieLoading={setIsMovieLoading}
             onAddMovie={movieActions.addShow}
             onRemoveMovie={movieActions.removeShow}
             numColumns={numColumns}

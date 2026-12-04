@@ -128,6 +128,7 @@ const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
             storedMovie={storedMovie}
             existsInSaved={existsInSaved}
             detailsFailed={isError}
+            isZoomTarget
           />
         </View>
 

@@ -5,7 +5,7 @@ import { movieSearchByTitle_Results } from "@markmccoid/tmdb_api";
 import { MovieSearchResults, useSearchStore } from "@/store/store.search";
 import { AddCircleIcon, AddIcon, CheckCircleIcon } from "../common/Icons";
 import { useCustomTheme } from "@/lib/colorThemes";
-import { Link, router, useFocusEffect, usePathname, useSegments } from "expo-router";
+import { Link, usePathname } from "expo-router";
 import useImageSize from "@/hooks/useImageSize";
 import { Text } from "@/components/ui/text";
 
@@ -14,8 +14,6 @@ type Props = {
   movie: MovieSearchResults;
   numColumns: 2 | 3;
   spacing: { bottomMargin: number; extraHeight: number };
-  isMovieLoading: boolean;
-  setIsMovieLoading: (arg: boolean) => void;
   onAddMovie: (movie: movieSearchByTitle_Results) => Promise<void>;
   onRemoveMovie: (id: number) => Promise<void>;
 };
@@ -23,15 +21,14 @@ const SearchResult = ({
   movie,
   spacing,
   numColumns = 3,
-  isMovieLoading,
-  setIsMovieLoading,
   onAddMovie,
   onRemoveMovie,
 }: Props) => {
   const pathName = usePathname();
 
-  const linkPath = useMemo(
-    () => (pathName.includes("/search") ? "/search/" : "/home/"),
+  // Open detail in whichever tab's stack we're in (search, or home for recommendations).
+  const detailPathname = useMemo(
+    () => (pathName.includes("/search") ? ("/search/[showId]" as const) : ("/home/[showId]" as const)),
     [pathName]
   );
 
@@ -43,18 +40,6 @@ const SearchResult = ({
     setIsLocallyAdded(movie.existsInSaved);
   }, [movie.existsInSaved]);
 
-  //! --------------
-  // using this so that double taps don't go to route twice
-  // state didn't work, but refs need to be set back to false outside of
-  // function they are set in since synchronous
-  // const pickedRef = React.useRef(false);
-  // useFocusEffect(
-  //   React.useCallback(() => {
-  //     pickedRef.current = false;
-  //   }, [])
-  // );
-  //! --------------
-
   const handleAddRemoveMovie = async () => {
     setIsLocallyAdded((prev) => !prev);
     await new Promise((resolve) => setTimeout(() => resolve("done"), 0));
@@ -65,34 +50,6 @@ const SearchResult = ({
     }
   };
 
-  //~
-
-  const handlePressToMovie = async () => {
-    // Prevent further presses if a movie is already loading
-    if (isMovieLoading) return;
-    // Set loading state to true
-    setIsMovieLoading(true);
-    Keyboard.dismiss();
-    // console.log("MOVIE TO VIEW", `${linkPath}${movie.id}`);
-    try {
-      // delay so
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      // Navigate to the movie's detail page
-      // router.navigate(`${linkPath}${movie.id}`, {params: {movieId: }});
-      router.push({
-        pathname: `${linkPath}[showId]`,
-        params: { showId: movie.id },
-      });
-      // router.push(`${linkPath}${movie.id}`, { relativeToDirectory: true });
-      // router.push(`${linkPath}${movie.id}`, {relativeToDirectory: true});
-    } catch (error) {
-      // Reset loading state after navigation completes
-
-      console.log("Error navigating to movie detail (SearchResult.tsx)");
-    } finally {
-      setIsMovieLoading(false);
-    }
-  };
   return (
     <View
       className={`border-hairline `}
@@ -108,24 +65,29 @@ const SearchResult = ({
         shadowRadius: 1,
       }}
     >
-      {/* <Link href={`${linkPath}${movie.id}`} style={{ zIndex: 0 }} push> */}
-      <Pressable onPress={handlePressToMovie} style={{ zIndex: 0 }}>
-        <View>
-          <MovieImage
-            imageWidth={imageWidth}
-            imageHeight={imageHeight}
-            posterURL={movie.posterURL}
-            title={movie.title}
-            imageStyle={{
-              borderRadius: 10,
-              borderBottomLeftRadius: 0,
-              borderBottomRightRadius: 0,
-              overflow: "hidden",
-            }}
-          />
-        </View>
-      </Pressable>
-      {/* </Link> */}
+      {/* The poster is the zoom source for the detail page (iOS only; a plain push elsewhere). */}
+      <Link
+        href={{ pathname: detailPathname, params: { showId: movie.id } }}
+        onPress={() => Keyboard.dismiss()}
+        asChild
+      >
+        <Link.AppleZoom>
+          <Pressable style={{ zIndex: 0 }}>
+            <MovieImage
+              imageWidth={imageWidth}
+              imageHeight={imageHeight}
+              posterURL={movie.posterURL}
+              title={movie.title}
+              imageStyle={{
+                borderRadius: 10,
+                borderBottomLeftRadius: 0,
+                borderBottomRightRadius: 0,
+                overflow: "hidden",
+              }}
+            />
+          </Pressable>
+        </Link.AppleZoom>
+      </Link>
       <TouchableOpacity className="flex-1" activeOpacity={0.9} onPress={handleAddRemoveMovie}>
         <View
           style={[{ alignItems: "center", justifyContent: "center", marginTop: -5, height: 20 }]}

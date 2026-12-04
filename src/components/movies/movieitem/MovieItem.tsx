@@ -1,6 +1,6 @@
 import { View, Pressable } from "react-native";
 import React, { useCallback, useEffect, useReducer } from "react";
-import { useRouter } from "expo-router";
+import { Link } from "expo-router";
 import useMovieStore, { ShowItemType } from "@/store/store.shows";
 import { getMovieItemSizing } from "./movieItemHelpers";
 import MovieImage from "@/components/common/MovieImage";
@@ -26,7 +26,6 @@ type Props = {
 const MovieItem = ({ movie, hideAll, column }: Props) => {
   const { imageHeight, imageWidth, verticalMargin, extraHeight, horizontalMargin, gap } =
     getMovieItemSizing();
-  const router = useRouter();
   const pending = useMovieStore((state) => state.pendingChanges);
   const debugView = useMovieStore((state) => state.debugView);
   const { colors } = useCustomTheme();
@@ -51,27 +50,6 @@ const MovieItem = ({ movie, hideAll, column }: Props) => {
       }
     }
   }, [hideAll, noPending]);
-
-  //~ --- handleMovieSelect ---
-  const handleMovieSelect = () => {
-    // Prevent further presses if a movie is already loading
-    // setIsMovieLoading(true);
-    try {
-      // await new Promise((resolve) => setTimeout(resolve, 0));
-      // Navigate to the movie's detail page
-      router.push({
-        pathname: `/(auth)/(drawer)/(tabs)/home/[showId]`,
-        params: { showId: movie.id },
-      });
-
-      // if (actionBarShown) {
-      //   toggleActionBarShown();
-      // }
-    } catch (error) {
-      // Reset loading state after navigation completes
-      console.log("Error navigating to movie detail (MovieItem.tsx)");
-    }
-  };
 
   return (
     <View
@@ -106,23 +84,24 @@ const MovieItem = ({ movie, hideAll, column }: Props) => {
           toggleVisibility={handleActionBarShown}
           column={column}
         />
-        <Pressable onPress={handleMovieSelect} onLongPress={handleActionBarToggle}>
-          <MovieImage
-            posterURL={movie?.posterURL}
-            imageWidth={imageWidth}
-            imageHeight={imageHeight}
-            title={movie?.title}
-            resizeMode="contain"
-            imageStyle={
-              {
-                // borderRadius: 10,
-                // borderBottomLeftRadius: 0,
-                // borderBottomRightRadius: 0,
-                // overflow: "hidden",
-              }
-            }
-          />
-        </Pressable>
+        {/* The poster is the zoom source: the detail page grows out of it and shrinks back
+            into it on dismiss (iOS only; a plain push elsewhere). */}
+        <Link
+          href={{ pathname: "/(auth)/(drawer)/(tabs)/home/[showId]", params: { showId: movie.id } }}
+          asChild
+        >
+          <Link.AppleZoom>
+            <Pressable onLongPress={handleActionBarToggle}>
+              <MovieImage
+                posterURL={movie?.posterURL}
+                imageWidth={imageWidth}
+                imageHeight={imageHeight}
+                title={movie?.title}
+                resizeMode="contain"
+              />
+            </Pressable>
+          </Link.AppleZoom>
+        </Link>
       </View>
       {/* Outside the clipped card so it can hang over the card's top/left edge */}
       {!!movie?.watched && <WatchedBadge watched={movie.watched} cardTop={verticalMargin} />}
