@@ -45,7 +45,8 @@
       ],
       "expo-image",
       "expo-status-bar",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-sharing"
     ],
     "slug": "little-ape-movies",
     "experiments": {
