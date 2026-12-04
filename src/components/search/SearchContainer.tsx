@@ -78,6 +78,8 @@ const SearchContainer = ({ movies, fetchNextPage }: Props) => {
         }}
         // onEndReached={setNextPage}
         onEndReachedThreshold={0.7}
+        // Native tab bar floats over the list; let iOS add the bottom inset.
+        contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="on-drag" // Dismiss keyboard when scrolling starts
         keyboardShouldPersistTaps="handled" // Prevent keyboard from persisting when tapping on items
         getItemLayout={getItemLayout}

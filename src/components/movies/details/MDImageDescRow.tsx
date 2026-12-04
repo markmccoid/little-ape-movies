@@ -107,6 +107,7 @@ const MDImageDescRow = ({
 
 const Overview = ({ overview }: { overview: string | undefined }) => {
   const { imageWidth, imageHeight } = useDetailImageSize();
+  const { colors } = useCustomTheme();
 
   return (
     <ScrollView
@@ -114,7 +115,7 @@ const Overview = ({ overview }: { overview: string | undefined }) => {
       contentContainerStyle={{ paddingBottom: 10 }}
     >
       <Animated.Text
-        style={{ fontSize: 16 }}
+        style={{ fontSize: 16, color: colors.text }}
         // entering={FadeInRight.duration(700)}
       >
         {overview}

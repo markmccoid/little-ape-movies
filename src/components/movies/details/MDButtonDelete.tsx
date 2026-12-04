@@ -1,15 +1,14 @@
-import React, { startTransition, useState } from "react";
-import { TouchableOpacity, ActivityIndicator, View, Text } from "react-native";
+import React, { useState } from "react";
 import showConfirmationPrompt from "@/components/common/showConfirmationPrompt";
 import { useCustomTheme } from "@/lib/colorThemes";
-import { SymbolView } from "expo-symbols";
-import { useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { eventBus } from "@/store/eventBus";
 type Props = {
   movieId: number | undefined;
   removeShow: (id: number) => Promise<void>;
 };
 
+/** Native header bar button (UIBarButtonItem) that deletes the movie after confirming. */
 const MDDeleteButton = ({ movieId, removeShow }: Props) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const { colors } = useCustomTheme();
@@ -37,21 +36,15 @@ const MDDeleteButton = ({ movieId, removeShow }: Props) => {
   };
 
   return (
-    <>
-      {isProcessing && <ActivityIndicator size="small" />}
-
-      {!isProcessing && (
-        <TouchableOpacity
-          disabled={isProcessing}
-          onPress={handleDelete}
-          className={`items-center justify-center py-1 px-2 ${
-            isProcessing ? "opacity-50" : ""
-          }`}
-        >
-          <SymbolView name="trash" tintColor={colors.deleteRed} size={30} />
-        </TouchableOpacity>
-      )}
-    </>
+    <Stack.Toolbar placement="right">
+      <Stack.Toolbar.Button
+        icon="trash"
+        tintColor={colors.deleteRed}
+        accessibilityLabel="Delete movie"
+        disabled={isProcessing}
+        onPress={handleDelete}
+      />
+    </Stack.Toolbar>
   );
 };
 

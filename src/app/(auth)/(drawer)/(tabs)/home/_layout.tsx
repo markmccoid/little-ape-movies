@@ -1,30 +1,23 @@
 import React from "react";
 import { Stack } from "expo-router";
 import NestedStackDrawerToggle from "@/components/common/NestedStackDrawerToggle";
-import { useCustomTheme } from "@/lib/colorThemes";
 import { useMovies } from "@/store/store.shows";
 import {
   movieDetailGetId,
   movieDetailImageModalOptions,
-  useMovieDetailScreenOptions,
+  movieDetailScreenOptions,
 } from "@/components/movies/details/movieDetailScreenOptions";
 const HomeLayout = () => {
   const { filteredCount, isLoading } = useMovies();
-  const { colors } = useCustomTheme();
-  const movieDetailOptions = useMovieDetailScreenOptions();
   return (
-    <Stack
-      screenOptions={{
-        // iOS 26+ defaults to a transparent Liquid Glass header and lays the
-        // screen underneath it. Keep the bar opaque so the grid starts below it.
-        headerTransparent: false,
-        headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.background },
-      }}
-    >
+    <Stack>
       <Stack.Screen
         name="index"
         options={{
+          // Transparent Liquid Glass header; the grid scrolls under it and
+          // MoviesContainer insets its content (and the pull-down search) below it.
+          headerTransparent: true,
+          headerShadowVisible: false,
           headerShown: true,
           title: isLoading ? "Movies" : `${filteredCount} Movies`,
           headerLeft: () => <NestedStackDrawerToggle />,
@@ -32,7 +25,7 @@ const HomeLayout = () => {
       />
       <Stack.Screen
         name="[showId]/index"
-        options={movieDetailOptions}
+        options={movieDetailScreenOptions}
         getId={movieDetailGetId}
       />
       <Stack.Screen name="[showId]/detailimagemodal" options={movieDetailImageModalOptions} />

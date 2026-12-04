@@ -22,6 +22,8 @@ import { SymbolView } from "expo-symbols";
 import { useCustomTheme } from "@/lib/colorThemes";
 import { match, P } from "ts-pattern";
 import { FilterIcon } from "../common/Icons";
+// Not re-exported from "expo-router" itself; same context the native stack header fills.
+import { useHeaderHeight } from "expo-router/build/react-navigation/elements/index";
 
 const MoviesContainer = () => {
   // get the itemHeight for building our getItemLayout
@@ -33,6 +35,9 @@ const MoviesContainer = () => {
   const { horizontalMargin, itemHeight } = getMovieItemSizing();
   const { filteredMovies: movies, isLoading: moviesLoading } = useMovies();
   const { colors } = useCustomTheme();
+  // The header is transparent: iOS insets the list below it, so the resting
+  // contentOffset is -headerHeight. Measure pulls from that resting point.
+  const headerHeight = useHeaderHeight();
   const flatListRef = React.useRef<FlatList>(null);
   const [hideAll, setHideAll] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -104,16 +109,48 @@ const MoviesContainer = () => {
     setNoMoviesText(matchTest);
   }, [movies.length, titleSearchValue]);
 
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      scrollY.value = event.contentOffset.y;
-      animHeight.value = event.contentOffset.y * -1;
+  // Closing the search removes its 40pt from the top of the list, which shifts the
+  // grid up. Under the glass header that leaves the first row half hidden, so once
+  // the scroll settles after a close, glide back to the top if still near it.
+  const snapAfterClose = useSharedValue(false);
+  const SNAP_RANGE = 160;
+  const scrollToRest = () => {
+    flatListRef.current?.scrollToOffset({ offset: -headerHeight, animated: true });
+  };
+  const settle = (offsetY: number) => {
+    "worklet";
+    if (!snapAfterClose.value) return;
+    snapAfterClose.value = false;
+    if (offsetY > 0 && offsetY < SNAP_RANGE) runOnJS(scrollToRest)();
+  };
+  // A drag can end with or without momentum after it; if no momentum end has
+  // settled things shortly after the drag, settle from the current position.
+  const settleAfterDrag = () => {
+    setTimeout(() => {
+      if (!snapAfterClose.value) return;
+      snapAfterClose.value = false;
+      if (scrollY.value > 0 && scrollY.value < SNAP_RANGE) scrollToRest();
+    }, 400);
+  };
 
-      if (event.contentOffset.y < -30) {
+  const scrollHandler = useAnimatedScrollHandler({
+    onEndDrag: () => {
+      if (snapAfterClose.value) runOnJS(settleAfterDrag)();
+    },
+    onMomentumEnd: (event) => {
+      settle(event.contentOffset.y + headerHeight);
+    },
+    onScroll: (event) => {
+      const offsetY = event.contentOffset.y + headerHeight;
+      scrollY.value = offsetY;
+      animHeight.value = offsetY * -1;
+
+      if (offsetY < -30) {
         runOnJS(setSearchOpen)(true);
         // searchY.value = withTiming(3);
         // return;
-      } else if (event.contentOffset.y > 25 && titleSearchValue?.length === 0) {
+      } else if (offsetY > 25 && titleSearchValue?.length === 0) {
+        if (searchOpen) snapAfterClose.value = true;
         runOnJS(setSearchOpen)(false);
         searchY.value = withTiming(-40);
         return;
@@ -127,6 +164,7 @@ const MoviesContainer = () => {
     setSearchOpen(opening);
     if (!opening) {
       searchY.value = withTiming(-40);
+      if (scrollY.value < SNAP_RANGE) scrollToRest();
     } else {
       searchY.value = withTiming(0);
     }
@@ -174,9 +212,17 @@ const MoviesContainer = () => {
 
   return (
     <View className="flex-1 z-10">
-      <Animated.View style={[hStyle]} className="w-full absolute z-20">
-        <MovieSearch isVisible={searchOpen} handleSetVisible={handleSetVisible} searchY={searchY} />
-      </Animated.View>
+      {/* The glass header doesn't hide anything behind it, so clip the search bar to a
+          strip just below the header: it slides out from the header's edge as you pull. */}
+      <View
+        pointerEvents="box-none"
+        className="w-full absolute z-20 overflow-hidden"
+        style={{ top: headerHeight, height: 50 }}
+      >
+        <Animated.View style={[hStyle]} className="w-full absolute">
+          <MovieSearch isVisible={searchOpen} handleSetVisible={handleSetVisible} searchY={searchY} />
+        </Animated.View>
+      </View>
 
       {movies.length === 0 && !moviesLoading && (
         <View className="flex-1 justify-center items-center">
@@ -218,7 +264,12 @@ const MoviesContainer = () => {
         keyExtractor={(item) => item.id.toString()}
         numColumns={2}
         style={[listStyle, { zIndex: 10 }]}
-        contentInsetAdjustmentBehavior="never"
+        // Native tab bar floats over the list; let iOS add the bottom inset.
+        contentInsetAdjustmentBehavior="automatic"
+        // RN clamps scrollTo to the list's own contentInset, ignoring the header
+        // inset iOS adds; without this, scrolling to the resting -headerHeight
+        // offset lands at 0, under the header.
+        scrollToOverflowEnabled
         columnWrapperStyle={{ marginHorizontal: horizontalMargin }}
         onScroll={scrollHandler}
         getItemLayout={getItemLayout}

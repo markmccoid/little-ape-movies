@@ -4,7 +4,7 @@ import { Stack } from "expo-router";
 import {
   movieDetailGetId,
   movieDetailImageModalOptions,
-  useMovieDetailScreenOptions,
+  movieDetailScreenOptions,
 } from "@/components/movies/details/movieDetailScreenOptions";
 
 export const unstable_settings = {
@@ -12,13 +12,12 @@ export const unstable_settings = {
 };
 
 const SearchLayout = () => {
-  const movieDetailOptions = useMovieDetailScreenOptions();
   return (
     <Stack>
       <Stack.Screen name="index" options={{ title: "Search" }} />
       <Stack.Screen
         name="[showId]/index"
-        options={movieDetailOptions}
+        options={movieDetailScreenOptions}
         getId={movieDetailGetId}
       />
       <Stack.Screen name="[showId]/detailimagemodal" options={movieDetailImageModalOptions} />

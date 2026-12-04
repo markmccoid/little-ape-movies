@@ -1,39 +1,31 @@
 import React from "react";
-import { Tabs } from "expo-router";
-import { SearchIcon, AddIcon, MovieIcon, TagIcon } from "@/components/common/Icons";
-import { Search } from "lucide-react-native";
-import { Easing } from "react-native-reanimated";
-import { TransitionPresets, TransitionSpecs } from "expo-router/js-tabs";
+import { NativeTabs } from "expo-router/native-tabs";
+import { useCustomTheme } from "@/lib/colorThemes";
 
 export const unstable_settings = {
   // Ensure any route can link back to `/`
   initialRouteName: "home",
 };
+
+// System tab bar (UITabBarController): Liquid Glass on iOS 26+, shrinks while
+// scrolling down, and Search is the system search tab placed on its own.
 const Layout = () => {
+  const { colors } = useCustomTheme();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        ...TransitionPresets.ShiftTransition,
-      }}
-    >
-      <Tabs.Screen
-        name="home"
-        options={{ tabBarIcon: ({ color }) => <MovieIcon size={25} color={color} /> }}
-      />
-      <Tabs.Screen
-        name="search"
-        options={{
-          tabBarIcon: ({ color }) => <SearchIcon size={25} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="tags"
-        options={{
-          tabBarIcon: ({ color }) => <TagIcon size={25} color={color} />,
-        }}
-      />
-    </Tabs>
+    <NativeTabs tintColor={colors.primary} minimizeBehavior="onScrollDown">
+      <NativeTabs.Trigger name="home">
+        <NativeTabs.Trigger.Icon sf={{ default: "film", selected: "film.fill" }} />
+        <NativeTabs.Trigger.Label>Movies</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="search" role="search">
+        <NativeTabs.Trigger.Icon sf="magnifyingglass" />
+        <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="tags">
+        <NativeTabs.Trigger.Icon sf={{ default: "tag", selected: "tag.fill" }} />
+        <NativeTabs.Trigger.Label>Tags</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 };
 

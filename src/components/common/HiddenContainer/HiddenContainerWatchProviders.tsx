@@ -1,3 +1,4 @@
+import { useDetailPanelColors } from "@/components/movies/details/MDBackground";
 import React, { ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, Image, Pressable, ViewStyle, ScrollView } from "react-native";
 import { ExpandDownIcon, CollapseUpIcon } from "@/components/common/Icons";
@@ -96,13 +97,15 @@ const HiddenContainerWatchProviders: React.FC<Props> = ({
     opacity: contentOpacity.value,
   }));
 
+  const panelColors = useDetailPanelColors();
+  const { colors: themeColors } = useCustomTheme();
   return (
     <View
       style={{
         flex: 1,
-        backgroundColor: "#ffffff85",
-        borderTopColor: "#777",
-        borderBottomColor: "#777",
+        backgroundColor: panelColors.bar,
+        borderTopColor: panelColors.border,
+        borderBottomColor: panelColors.border,
         borderBottomWidth: StyleSheet.hairlineWidth, //viewContents ? StyleSheet.hairlineWidth : StyleSheet.hairlineWidth,
         borderTopWidth: StyleSheet.hairlineWidth,
       }}
@@ -123,7 +126,7 @@ const HiddenContainerWatchProviders: React.FC<Props> = ({
             onPress={() => setViewContents((prev) => !prev)}
           >
             <View className="pl-4">
-              <Text style={{ fontSize: 20, fontWeight: "bold", marginRight: 15 }}>{title}</Text>
+              <Text style={{ fontSize: 20, fontWeight: "bold", marginRight: 15, color: themeColors.text }}>{title}</Text>
             </View>
           </Pressable>
         </View>
@@ -169,7 +172,7 @@ const HiddenContainerWatchProviders: React.FC<Props> = ({
         >
           <View className="pr-4">
             <Animated.View style={chevronStyle}>
-              <ExpandDownIcon size={20} />
+              <ExpandDownIcon size={20} color={themeColors.text} />
             </Animated.View>
           </View>
         </Pressable>

@@ -1,8 +1,4 @@
-import { Text, Pressable } from "react-native";
-import React from "react";
-import { useRouter, type NativeStackNavigationOptions } from "expo-router";
-import { ChevronLeft } from "@/lib/icons/ChevronLeft";
-import { useCustomTheme } from "@/lib/colorThemes";
+import type { NativeStackNavigationOptions } from "expo-router";
 
 // The movie detail screens are registered directly in the home and search stacks
 // ("[showId]/index" and "[showId]/detailimagemodal") rather than in a nested
@@ -18,24 +14,15 @@ export const movieDetailGetId = ({ params }: { params?: Record<string, any> }) =
   return undefined;
 };
 
-export const useMovieDetailScreenOptions = (): NativeStackNavigationOptions => {
-  const router = useRouter();
-  const { colors } = useCustomTheme();
-  return {
-    headerShown: true,
-    title: "",
-    // iOS 26+ defaults to a transparent Liquid Glass header and lays the
-    // screen underneath it. Keep the bar opaque so details start below it.
-    headerTransparent: false,
-    headerShadowVisible: false,
-    headerStyle: { backgroundColor: colors.background },
-    headerLeft: () => (
-      <Pressable onPress={() => router.back()} className="flex-row ml-[-10] items-center">
-        <ChevronLeft size={30} />
-        <Text className="text-xl text-primary ">Back</Text>
-      </Pressable>
-    ),
-  };
+export const movieDetailScreenOptions: NativeStackNavigationOptions = {
+  headerShown: true,
+  title: "",
+  // Transparent like LAABS book detail: the poster-colored background runs up
+  // under the bar, and the detail ScrollView insets its content below it.
+  headerTransparent: true,
+  headerShadowVisible: false,
+  // Native back button, chevron only.
+  headerBackButtonDisplayMode: "minimal",
 };
 
 export const movieDetailImageModalOptions: NativeStackNavigationOptions = {
