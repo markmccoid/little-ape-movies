@@ -4,7 +4,7 @@
     "scheme": "littleapemovies",
     "userInterfaceStyle": "automatic",
     "orientation": "portrait",
-    "version": "1.2.5",
+    "version": "1.2.6",
     "web": {
       "output": "static",
       "bundler": "metro"
@@ -45,7 +45,8 @@
       ],
       "expo-image",
       "expo-status-bar",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-sharing"
     ],
     "slug": "little-ape-movies",
     "experiments": {

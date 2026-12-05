@@ -174,7 +174,7 @@ const parseJsonValue = (raw: string) => {
   }
 };
 
-const parseShows = (value: unknown): ShowItemType[] => {
+export const parseShows = (value: unknown): ShowItemType[] => {
   if (value == null) return [];
   if (!Array.isArray(value)) throw readError();
   return value.map((item) => {
@@ -204,7 +204,7 @@ const parseShows = (value: unknown): ShowItemType[] => {
   });
 };
 
-const parseTags = (value: unknown): Tag[] => {
+export const parseTags = (value: unknown): Tag[] => {
   if (value == null) return [];
   if (!Array.isArray(value)) throw readError();
   return value.map((item) => {
@@ -228,19 +228,19 @@ const isProvider = (value: unknown): value is ProviderInfo =>
   typeof value.providerId === "number" &&
   typeof value.displayPriority === "number";
 
-const parseProviders = (value: unknown): ProviderInfo[] => {
+export const parseProviders = (value: unknown): ProviderInfo[] => {
   if (value == null) return [];
   if (!Array.isArray(value) || !value.every(isProvider)) throw readError();
   return value;
 };
 
-type LegacySnapshot = {
+export type LibrarySnapshot = {
   shows: ShowItemType[];
   tagArray: Tag[];
   streamingProviders: ProviderInfo[];
 };
 
-const parsePersistedMovieStorage = (raw: string | undefined): LegacySnapshot => {
+const parsePersistedMovieStorage = (raw: string | undefined): LibrarySnapshot => {
   if (raw == null || raw === "") return { shows: [], tagArray: [], streamingProviders: [] };
   const parsed = parseJsonValue(raw);
   if (!isRecord(parsed)) throw readError();
@@ -643,7 +643,7 @@ export const saveStreamingProviders = (userId: string, providers: ProviderInfo[]
   );
 };
 
-const importLegacySnapshot = (userId: string, snapshot: LegacySnapshot) => {
+const importLibrarySnapshot = (userId: string, snapshot: LibrarySnapshot) => {
   const db = getMovieDatabase();
   withMovieTransaction(() => {
     db.runSync("DELETE FROM shows WHERE user_id = ?", userId);
@@ -673,7 +673,7 @@ export const migrateUserMovieStorage = (userId: string) => {
   );
   if (existing) return;
   const userStorage = new MMKV({ id: `${userId}.storage` });
-  importLegacySnapshot(userId, parsePersistedMovieStorage(userStorage.getString("movie-storage")));
+  importLibrarySnapshot(userId, parsePersistedMovieStorage(userStorage.getString("movie-storage")));
 };
 
 export const migrateAllMovieStorage = (currentUserId: string | undefined) => {
@@ -690,4 +690,30 @@ export const deleteUserMovies = (userId: string) => {
     db.runSync("DELETE FROM user_movie_cache WHERE user_id = ?", userId);
     db.runSync("DELETE FROM movie_storage_migrations WHERE user_id = ?", userId);
   });
+};
+
+//~~ BACKUP SUPPORT ----------------------------------------------
+export const countUserLibrary = (userId: string) => {
+  const db = getMovieDatabase();
+  const count = (table: "shows" | "tags") =>
+    db.getFirstSync<{ total: number }>(
+      `SELECT COUNT(*) AS total FROM ${table} WHERE user_id = ?`,
+      userId
+    )?.total ?? 0;
+  return { shows: count("shows"), tags: count("tags") };
+};
+
+export const readUserLibrary = (userId: string): LibrarySnapshot => {
+  const db = getMovieDatabase();
+  const shows = db
+    .getAllSync<ShowRow>(`${SHOW_SELECT} WHERE s.user_id = ? ORDER BY s.id`, userId)
+    .map(rowToShow);
+  return { shows, tagArray: listTags(userId), streamingProviders: listStreamingProviders(userId) };
+};
+
+// Deletes everything the user has, then loads the snapshot, in one transaction.
+// A failure rolls back and leaves the existing library untouched.
+export const replaceUserLibrary = (userId: string, snapshot: LibrarySnapshot) => {
+  if (!isValidUserId(userId)) throw new Error("No user is signed in.");
+  importLibrarySnapshot(userId, snapshot);
 };
