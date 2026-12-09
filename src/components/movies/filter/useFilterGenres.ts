@@ -1,18 +1,15 @@
 import useSettingsStore from "@/store/store.settings";
 import { useGenres } from "@/store/store.shows";
-import React, { useEffect, useState } from "react";
+import { useMemo } from "react";
 
 const useFilterGenres = () => {
   const allGenres = useGenres();
   const includeGenres = useSettingsStore((state) => state.filterCriteria.includeGenres);
   const excludeGenres = useSettingsStore((state) => state.filterCriteria.excludeGenres);
-  const [mergedGenres, setMergedGenres] = useState(() =>
-    getGenresWithState(allGenres, includeGenres, excludeGenres)
+  const mergedGenres = useMemo(
+    () => getGenresWithState(allGenres, includeGenres, excludeGenres),
+    [allGenres, includeGenres, excludeGenres]
   );
-
-  useEffect(() => {
-    setMergedGenres(getGenresWithState(allGenres, includeGenres, excludeGenres));
-  }, [allGenres, includeGenres, excludeGenres]);
 
   return mergedGenres;
 };
