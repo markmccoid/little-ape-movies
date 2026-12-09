@@ -20,6 +20,8 @@ export type ShowItemType = {
   streaming: ShowStreamingProviders;
   watched?: number;
   favorited?: number;
+  // Epoch (seconds) the Show was marked Up Next. Cleared when it gets a watched date.
+  upNext?: number;
 };
 
 export type Tag = {
@@ -36,7 +38,13 @@ type ToggleOptions = "toggle" | "on" | "off";
 // re-query and re-sort on every tap.
 export type PendingChanges = Record<
   MovieId,
-  { watched?: ToggleOptions; favorited?: ToggleOptions; rating?: number; tags?: string[] }
+  {
+    watched?: ToggleOptions;
+    favorited?: ToggleOptions;
+    upNext?: ToggleOptions;
+    rating?: number;
+    tags?: string[];
+  }
 >;
 
 export const updateTagState = (tags: Tag[], appliedTagIds: string[]) => {

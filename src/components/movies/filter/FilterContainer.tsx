@@ -7,8 +7,13 @@ import FilterTags from "./FilterTags";
 import FilterGenres from "./FilterGenres";
 import InclusionPicker, {
   favoriteInclusionOptions,
+  upNextInclusionOptions,
   watchedInclusionOptions,
 } from "@/components/common/InclusionPicker";
+import { Watched } from "@/components/movies/details/tagMovies/WatchedIcons";
+import { Favorited } from "@/components/movies/details/tagMovies/FavoriteIcons";
+import { UpNext } from "@/components/movies/details/tagMovies/UpNextIcons";
+import UpNextFirstSwitch from "@/components/common/UpNextFirstSwitch";
 import { Eraser } from "@/lib/icons/Eraser";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import SortEditor from "@/components/settings/quickSorts/SortEditor";
@@ -20,6 +25,7 @@ const FilterContainer = () => {
   const filterActions = useSettingsActions();
   // Need useShallow because of infinite loop caused in sortEditor
   const sort = useSettingsStore(useShallow((state) => state.sortSettings));
+  const upNextFirst = useSettingsStore((state) => state.upNextFirst);
   const tagsActive =
     (filterCriteria?.includeTags || []).length > 0 ||
     (filterCriteria?.excludeTags || []).length > 0;
@@ -48,6 +54,7 @@ const FilterContainer = () => {
         <InclusionPicker
           label="Watched"
           options={watchedInclusionOptions}
+          icon={<Watched size={20} />}
           value={filterCriteria?.filterIsWatched}
           onChange={filterActions.setIsWatchedState}
         />
@@ -57,8 +64,19 @@ const FilterContainer = () => {
         <InclusionPicker
           label="Favorites"
           options={favoriteInclusionOptions}
+          icon={<Favorited size={20} />}
           value={filterCriteria?.filterIsFavorited}
           onChange={filterActions.setIsFavoritedState}
+        />
+      </View>
+      <View className="h-2" />
+      <View className="mx-2">
+        <InclusionPicker
+          label="Up Next"
+          options={upNextInclusionOptions}
+          icon={<UpNext size={20} />}
+          value={filterCriteria?.filterIsUpNext}
+          onChange={filterActions.setIsUpNextState}
         />
       </View>
       {/* Tag Selection */}
@@ -89,6 +107,7 @@ const FilterContainer = () => {
         )}
       </View>
       <FilterGenres />
+      <UpNextFirstSwitch value={upNextFirst} onChange={filterActions.setUpNextFirst} />
       <SortEditor initSort={sort} handleNewSort={filterActions.updateSortSettings} />
     </ScrollView>
   );

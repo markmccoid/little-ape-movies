@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { DeleteIcon } from "@/components/common/Icons";
 import { NotWatched, Watched } from "../../details/tagMovies/WatchedIcons";
 import { Favorited, NotFavorited } from "../../details/tagMovies/FavoriteIcons";
+import { NotUpNext, UpNext } from "../../details/tagMovies/UpNextIcons";
 import { ShowItemType, useMovieActions } from "@/store/store.shows";
 import { useCustomTheme } from "@/lib/colorThemes";
 import ActionBarUserRating from "./ActionBarUserRating";
@@ -17,10 +18,12 @@ const ActionBarButtons = ({ movie, column, handleChangePending }: Props) => {
   const movieActions = useMovieActions();
   const watched = movie?.watched;
   const favorited = movie?.favorited;
+  const upNext = movie?.upNext;
   // const rating = movie?.rating || 0;
   const [localRating, setLocalRating] = useState(movie?.rating || 0);
   const [localWatched, setLocalWatched] = React.useState(!!watched);
-  const [localFavorited, setLocalFavorited] = React.useState(!!watched);
+  const [localFavorited, setLocalFavorited] = React.useState(!!favorited);
+  const [localUpNext, setLocalUpNext] = React.useState(!!upNext);
 
   // console.log("Movie", movie.title, localWatched, changeFlag);
 
@@ -31,8 +34,11 @@ const ActionBarButtons = ({ movie, column, handleChangePending }: Props) => {
     if (localFavorited !== !!favorited) {
       setLocalFavorited(!!favorited);
     }
+    if (localUpNext !== !!upNext) {
+      setLocalUpNext(!!upNext);
+    }
     setLocalRating(movie?.rating || 0);
-  }, [favorited, watched, movie?.rating]);
+  }, [favorited, watched, upNext, movie?.rating]);
 
   const handleWatched = () => {
     setLocalWatched((prevWatched) => {
@@ -45,6 +51,13 @@ const ActionBarButtons = ({ movie, column, handleChangePending }: Props) => {
     setLocalFavorited((prevFavorited) => {
       movieActions.setPendingChanges(movie.id, { favorited: prevFavorited ? "off" : "on" });
       return !prevFavorited;
+    });
+    handleChangePending(true);
+  };
+  const handleUpNext = () => {
+    setLocalUpNext((prevUpNext) => {
+      movieActions.setPendingChanges(movie.id, { upNext: prevUpNext ? "off" : "on" });
+      return !prevUpNext;
     });
     handleChangePending(true);
   };
@@ -66,6 +79,9 @@ const ActionBarButtons = ({ movie, column, handleChangePending }: Props) => {
       </TouchableOpacity>
       <TouchableOpacity onPress={handleFavorited}>
         {localFavorited ? <Favorited /> : <NotFavorited />}
+      </TouchableOpacity>
+      <TouchableOpacity onPress={handleUpNext}>
+        {localUpNext ? <UpNext /> : <NotUpNext />}
       </TouchableOpacity>
     </View>
   );

@@ -17,6 +17,7 @@ import { useCustomTheme } from "@/lib/colorThemes";
 import { SymbolView } from "expo-symbols";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import SavedFilterWatchFavs from "./SavedFilterWatchFavs";
+import UpNextFirstSwitch from "@/components/common/UpNextFirstSwitch";
 
 // Build the initial state of the tags
 const createTagState = (
@@ -78,6 +79,8 @@ const SavedFilterAddEdit = ({ filterId, cancelAddEdit }: Props) => {
   const [newFavoritedState, setNewFavoritedState] = React.useState<"off" | "include" | "exclude">(
     "off"
   );
+  const [newUpNextState, setNewUpNextState] = React.useState<"off" | "include" | "exclude">("off");
+  const [newUpNextFirst, setNewUpNextFirst] = React.useState(false);
 
   useEffect(() => {
     // If filterId exists, then we are editing
@@ -103,6 +106,8 @@ const SavedFilterAddEdit = ({ filterId, cancelAddEdit }: Props) => {
         setGenreIncludeList(filter.filter.includeGenres || []);
         setNewWatchedState(filter.filter?.filterIsWatched || "off");
         setNewFavoritedState(filter.filter?.filterIsFavorited || "off");
+        setNewUpNextState(filter.filter?.filterIsUpNext || "off");
+        setNewUpNextFirst(!!filter.upNextFirst);
       }
     }
   }, [filterId]);
@@ -151,6 +156,9 @@ const SavedFilterAddEdit = ({ filterId, cancelAddEdit }: Props) => {
   const handleFavorites = (state: "off" | "include" | "exclude") => {
     setNewFavoritedState(state);
   };
+  const handleUpNext = (state: "off" | "include" | "exclude") => {
+    setNewUpNextState(state);
+  };
   //Save Filter
   const saveFilter = async () => {
     if (!filterName || filterName === "") {
@@ -170,8 +178,10 @@ const SavedFilterAddEdit = ({ filterId, cancelAddEdit }: Props) => {
         includeTags: tagIncludeList,
         filterIsFavorited: newFavoritedState,
         filterIsWatched: newWatchedState,
+        filterIsUpNext: newUpNextState,
       },
       sort: newSort,
+      upNextFirst: newUpNextFirst,
     });
     // Close screen
     cancelAddEdit();
@@ -241,9 +251,14 @@ const SavedFilterAddEdit = ({ filterId, cancelAddEdit }: Props) => {
       <View className="bg-primary mx-2 my-2" style={{ height: StyleSheet.hairlineWidth }} />
       {/* <Text className="px-4 font-semibold text-xl mt-2"></Text> */}
       <SavedFilterWatchFavs
-        filterInfo={{ watched: newWatchedState, favorites: newFavoritedState }}
+        filterInfo={{
+          watched: newWatchedState,
+          favorites: newFavoritedState,
+          upNext: newUpNextState,
+        }}
         handleWatched={handleWatched}
         handleFavorites={handleFavorites}
+        handleUpNext={handleUpNext}
       />
       <View className="bg-primary mx-2 mt-2" style={{ height: StyleSheet.hairlineWidth }} />
       <Text className="px-4 font-semibold text-xl mt-2">Tags</Text>
@@ -253,6 +268,7 @@ const SavedFilterAddEdit = ({ filterId, cancelAddEdit }: Props) => {
       <SavedFilterGenres handleGenreList={handleGenreList} initGenres={initGenres} />
       <View className="bg-primary mx-2 mt-2" style={{ height: StyleSheet.hairlineWidth }} />
       <Text className="px-4 font-semibold text-xl mt-2">Sort</Text>
+      <UpNextFirstSwitch value={newUpNextFirst} onChange={setNewUpNextFirst} />
       <SortEditor initSort={initSort} handleNewSort={handleNewSort} />
     </ScrollView>
   );

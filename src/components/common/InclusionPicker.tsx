@@ -1,4 +1,5 @@
 import React from "react";
+import { View } from "react-native";
 import { Host, Picker, Text } from "@expo/ui/swift-ui";
 import { labelsHidden, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
 import { useColorScheme } from "@/lib/useColorScheme";
@@ -16,6 +17,12 @@ export const favoriteInclusionOptions = [
   { value: "exclude", label: "Exclude Favs" },
 ] as const satisfies readonly { value: InclusionState; label: string }[];
 
+export const upNextInclusionOptions = [
+  { value: "off", label: "Ignore" },
+  { value: "include", label: "Up Next" },
+  { value: "exclude", label: "Not Up Next" },
+] as const satisfies readonly { value: InclusionState; label: string }[];
+
 interface InclusionOption {
   value: InclusionState;
   label: string;
@@ -26,13 +33,21 @@ interface InclusionPickerProps {
   options: readonly InclusionOption[];
   value: InclusionState | undefined;
   onChange: (value: InclusionState) => void;
+  // Shown to the left of the picker so the row is recognizable at a glance
+  icon?: React.ReactNode;
 }
 
 function isInclusionState(value: string | number | null): value is InclusionState {
   return value === "off" || value === "include" || value === "exclude";
 }
 
-const InclusionPicker: React.FC<InclusionPickerProps> = ({ label, options, value, onChange }) => {
+const InclusionPicker: React.FC<InclusionPickerProps> = ({
+  label,
+  options,
+  value,
+  onChange,
+  icon,
+}) => {
   const { colorScheme } = useColorScheme();
   const selection = value ?? "off";
 
@@ -42,10 +57,10 @@ const InclusionPicker: React.FC<InclusionPickerProps> = ({ label, options, value
     }
   };
 
-  return (
+  const picker = (
     <Host
       colorScheme={colorScheme === "light" ? "light" : "dark"}
-      style={{ width: "100%", height: 36 }}
+      style={{ width: icon ? undefined : "100%", flex: icon ? 1 : undefined, height: 36 }}
     >
       <Picker
         label={label}
@@ -60,6 +75,14 @@ const InclusionPicker: React.FC<InclusionPickerProps> = ({ label, options, value
         ))}
       </Picker>
     </Host>
+  );
+
+  if (!icon) return picker;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <View style={{ width: 34, alignItems: "center", marginRight: 6 }}>{icon}</View>
+      {picker}
+    </View>
   );
 };
 

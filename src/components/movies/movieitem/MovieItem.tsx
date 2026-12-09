@@ -10,6 +10,7 @@ import ActionBarDelete from "./actionbar/ActionBarDelete";
 import * as Haptics from "expo-haptics";
 import DebugOverlay from "./DebugOverlay";
 import WatchedBadge from "./WatchedBadge";
+import UpNextBadge from "./UpNextBadge";
 
 // const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
 // const availableWidth = screenWidth - 20; // Subtract left and right margins
@@ -105,6 +106,16 @@ const MovieItem = ({ movie, hideAll, column }: Props) => {
       </View>
       {/* Outside the clipped card so it can hang over the card's top/left edge */}
       {!!movie?.watched && <WatchedBadge watched={movie.watched} cardTop={verticalMargin} />}
+      {/* Hidden while the action bar is open: its delete button takes this corner,
+          and the bar has its own Up Next toggle. */}
+      {!!movie?.upNext && !actionBarShown && (
+        <UpNextBadge
+          movieId={movie.id}
+          title={movie.title}
+          cardTop={verticalMargin}
+          cardRight={column === 0 ? gap : 0}
+        />
+      )}
     </View>
   );
 };
