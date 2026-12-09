@@ -26,6 +26,7 @@ export const BACKUP_VERSION = 1;
 export type BackupPreferences = {
   searchColumns: 2 | 3;
   sortSettings: SortField[];
+  upNextFirst: boolean;
   savedFilters: SavedFilter[];
   defaultFilter: string;
   savedQuickSorts: SavedQuickSort[];
@@ -65,6 +66,7 @@ export const buildBackup = (user: User): Backup => {
     preferences: {
       searchColumns: settings.searchColumns,
       sortSettings: settings.sortSettings,
+      upNextFirst: settings.upNextFirst,
       savedFilters: settings.savedFilters,
       defaultFilter: settings.defaultFilter,
       savedQuickSorts: settings.savedQuickSorts,
@@ -110,6 +112,8 @@ const isSavedFilter = (value: unknown): value is SavedFilter =>
   isRecord(value.filter) &&
   isInclusionOrMissing(value.filter.filterIsWatched) &&
   isInclusionOrMissing(value.filter.filterIsFavorited) &&
+  isInclusionOrMissing(value.filter.filterIsUpNext) &&
+  (value.upNextFirst === undefined || typeof value.upNextFirst === "boolean") &&
   isStringArrayOrMissing(value.filter.includeTags) &&
   isStringArrayOrMissing(value.filter.excludeTags) &&
   isStringArrayOrMissing(value.filter.includeGenres) &&
@@ -127,7 +131,8 @@ const isQuickSort = (value: unknown): value is SavedQuickSort =>
 
 const parsePreferences = (value: unknown): BackupPreferences => {
   if (!isRecord(value)) throw invalid("preferences are missing");
-  const { searchColumns, sortSettings, savedFilters, defaultFilter, savedQuickSorts } = value;
+  const { searchColumns, sortSettings, upNextFirst, savedFilters, defaultFilter, savedQuickSorts } =
+    value;
   if (searchColumns !== 2 && searchColumns !== 3) throw invalid("search columns");
   if (!Array.isArray(sortSettings) || !sortSettings.every(isSortField)) {
     throw invalid("sort settings");
@@ -136,10 +141,19 @@ const parsePreferences = (value: unknown): BackupPreferences => {
     throw invalid("saved filters");
   }
   if (typeof defaultFilter !== "string") throw invalid("default filter");
+  // Backups made before Up Next existed have no upNextFirst.
+  if (upNextFirst !== undefined && typeof upNextFirst !== "boolean") throw invalid("up next");
   if (!Array.isArray(savedQuickSorts) || !savedQuickSorts.every(isQuickSort)) {
     throw invalid("quick sorts");
   }
-  return { searchColumns, sortSettings, savedFilters, defaultFilter, savedQuickSorts };
+  return {
+    searchColumns,
+    sortSettings,
+    upNextFirst: upNextFirst ?? false,
+    savedFilters,
+    defaultFilter,
+    savedQuickSorts,
+  };
 };
 
 // Checks the whole file. Any problem rejects it, so nothing is half-imported.

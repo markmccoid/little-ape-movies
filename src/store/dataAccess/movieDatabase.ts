@@ -67,6 +67,7 @@ const ensureSchema = (db: SQLite.SQLiteDatabase) => {
         streaming_provider_ids TEXT NOT NULL,
         watched INTEGER,
         favorited INTEGER,
+        up_next INTEGER,
         PRIMARY KEY (user_id, id)
       );
     `);
@@ -124,6 +125,10 @@ const ensureSchema = (db: SQLite.SQLiteDatabase) => {
         SELECT s.user_id, s.id, j.value FROM shows s, json_each(s.genres) j;
     `);
     db.execSync("ALTER TABLE shows DROP COLUMN genres");
+  }
+
+  if (!columnNames(db, "shows").includes("up_next")) {
+    db.execSync("ALTER TABLE shows ADD COLUMN up_next INTEGER");
   }
 
   if (columnNames(db, "user_movie_cache").includes("genre_array")) {
@@ -200,6 +205,7 @@ export const parseShows = (value: unknown): ShowItemType[] => {
       },
       watched: optionalNumber(item.watched),
       favorited: optionalNumber(item.favorited),
+      upNext: optionalNumber(item.upNext),
     };
   });
 };
@@ -269,6 +275,7 @@ type ShowRow = {
   streaming_provider_ids: string;
   watched: number | null;
   favorited: number | null;
+  up_next: number | null;
 };
 
 const SHOW_SELECT = `
@@ -276,6 +283,7 @@ const SHOW_SELECT = `
     s.id, s.title, s.poster_url, s.poster_colors, s.backdrop_url,
     s.release_date_epoch, s.date_added_epoch, s.rating, s.exists_in_saved,
     s.streaming_date_added_epoch, s.streaming_provider_ids, s.watched, s.favorited,
+    s.up_next,
     (SELECT json_group_array(tag_id) FROM (
       SELECT st.tag_id FROM show_tags st
       JOIN tags t ON t.user_id = st.user_id AND t.id = st.tag_id
@@ -308,6 +316,7 @@ const rowToShow = (row: ShowRow): ShowItemType => ({
   },
   watched: row.watched ?? undefined,
   favorited: row.favorited ?? undefined,
+  upNext: row.up_next ?? undefined,
 });
 
 export const getShow = (userId: string, showId: number): ShowItemType | null => {
@@ -333,6 +342,9 @@ export type ShowListQuery = {
   titleSearchScope: "all" | "filteronly";
   watched: InclusionFilter;
   favorited: InclusionFilter;
+  upNext: InclusionFilter;
+  // Shows marked Up Next come before all others, oldest mark first.
+  upNextFirst: boolean;
   includeTags: string[];
   excludeTags: string[];
   includeGenres: string[];
@@ -382,6 +394,8 @@ const buildShowListSql = (query: ShowListQuery) => {
     if (watched) where.push(watched);
     const favorited = nullableDateClause("s.favorited", query.favorited);
     if (favorited) where.push(favorited);
+    const upNext = nullableDateClause("s.up_next", query.upNext);
+    if (upNext) where.push(upNext);
 
     for (const tagId of query.includeTags) {
       where.push(
@@ -423,12 +437,13 @@ const buildShowListSql = (query: ShowListQuery) => {
     }
   }
 
-  const orderBy = query.sort.flatMap(({ field, direction }) => {
+  const orderBy = query.upNextFirst ? ["s.up_next ASC NULLS LAST"] : [];
+  for (const { field, direction } of query.sort) {
     const column = SORT_COLUMNS[field];
-    if (!column) return [];
+    if (!column) continue;
     const nulls = direction === "asc" ? "NULLS FIRST" : "NULLS LAST";
-    return [`${column} ${direction === "asc" ? "ASC" : "DESC"} ${nulls}`];
-  });
+    orderBy.push(`${column} ${direction === "asc" ? "ASC" : "DESC"} ${nulls}`);
+  }
   orderBy.push("s.id ASC");
 
   return {
@@ -495,8 +510,8 @@ const insertShowRow = (db: SQLite.SQLiteDatabase, userId: string, show: ShowItem
     `INSERT INTO shows (
       user_id, id, title, poster_url, poster_colors, backdrop_url,
       release_date_epoch, date_added_epoch, rating, exists_in_saved,
-      streaming_date_added_epoch, streaming_provider_ids, watched, favorited
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      streaming_date_added_epoch, streaming_provider_ids, watched, favorited, up_next
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (user_id, id) DO NOTHING`,
     userId,
     show.id,
@@ -511,7 +526,8 @@ const insertShowRow = (db: SQLite.SQLiteDatabase, userId: string, show: ShowItem
     show.streaming?.dateAddedEpoch ?? 0,
     JSON.stringify(show.streaming?.providers ?? []),
     show.watched ?? null,
-    show.favorited ?? null
+    show.favorited ?? null,
+    show.upNext ?? null
   );
   if (result.changes === 0) return false;
   writeShowGenres(db, userId, show.id, show.genres ?? []);
@@ -552,6 +568,7 @@ const patchToColumns = (patch: ShowFieldPatch): [string, SQLiteBindValue][] => {
   }
   if ("watched" in patch) columns.push(["watched", patch.watched ?? null]);
   if ("favorited" in patch) columns.push(["favorited", patch.favorited ?? null]);
+  if ("upNext" in patch) columns.push(["up_next", patch.upNext ?? null]);
   return columns;
 };
 

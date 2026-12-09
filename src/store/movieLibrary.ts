@@ -87,6 +87,7 @@ export const useMovies = () => {
   const {
     filterIsFavorited,
     filterIsWatched,
+    filterIsUpNext,
     includeTags,
     excludeTags,
     includeGenres,
@@ -95,12 +96,15 @@ export const useMovies = () => {
   const titleSearchValue = useSettingsStore((state) => state.titleSearchValue);
   const titleSearchScope = useSettingsStore((state) => state.titleSearchScope);
   const sortSettings = useSettingsStore((state) => state.sortSettings);
+  const upNextFirst = useSettingsStore((state) => state.upNextFirst);
 
   const listQuery: ShowListQuery = {
     titleSearch: titleSearchValue?.trim() || undefined,
     titleSearchScope,
     watched: filterIsWatched ?? "off",
     favorited: filterIsFavorited ?? "off",
+    upNext: filterIsUpNext ?? "off",
+    upNextFirst: !!upNextFirst,
     includeTags: includeTags ?? [],
     excludeTags: excludeTags ?? [],
     includeGenres: includeGenres ?? [],
@@ -236,7 +240,16 @@ export const useMovieActions = () => {
     const watchedDate = formatEpoch(dateIn);
     const watched =
       action === "off" || (action === "toggle" && isWatched) ? undefined : watchedDate;
-    writeShowPatch(userId, movieId, { watched });
+    // Watching a Show takes it off Up Next. Un-watching leaves the mark alone.
+    writeShowPatch(userId, movieId, watched ? { watched, upNext: undefined } : { watched });
+  };
+
+  const toggleUpNext = (movieId: number, action: "toggle" | "on" | "off" = "toggle") => {
+    const userId = requireUserId();
+    const isUpNext = getShow(userId, movieId)?.upNext;
+    const upNext =
+      action === "off" || (action === "toggle" && isUpNext) ? undefined : formatEpoch(Date.now());
+    writeShowPatch(userId, movieId, { upNext });
   };
 
   const toggleFavorited = (movieId: number, action: "toggle" | "on" | "off" = "toggle") => {
@@ -307,10 +320,16 @@ export const useMovieActions = () => {
     withMovieTransaction(() => {
       for (const [movieId, changes] of Object.entries(pending)) {
         const id = Number(movieId);
-        if (changes.watched) {
+        if (changes.upNext) {
           updateShowFields(userId, id, {
-            watched: changes.watched === "off" ? undefined : formatEpoch(Date.now()),
+            upNext: changes.upNext === "off" ? undefined : formatEpoch(Date.now()),
           });
+        }
+        // After upNext, so marking watched in the same edit still clears the mark.
+        if (changes.watched === "off") {
+          updateShowFields(userId, id, { watched: undefined });
+        } else if (changes.watched) {
+          updateShowFields(userId, id, { watched: formatEpoch(Date.now()), upNext: undefined });
         }
         if (changes.favorited) {
           updateShowFields(userId, id, {
@@ -345,6 +364,7 @@ export const useMovieActions = () => {
     commitPendingChanges,
     toggleWatched,
     toggleFavorited,
+    toggleUpNext,
     toggleDebugView: () => useMovieUiStore.getState().toggleDebugView(),
   };
 };

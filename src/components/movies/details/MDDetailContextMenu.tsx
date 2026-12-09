@@ -3,12 +3,14 @@ import { Link, usePathname, useRouter, useSegments, type Href } from "expo-route
 import { View } from "react-native";
 import React from "react";
 import { nativeShareItem } from "@/utils/utils";
+import { useMovieActions } from "@/store/store.shows";
 
 type Props = {
   movieId: number | undefined;
   movieTitle: string | undefined;
   imdbId: string | undefined;
   existsInSaved: boolean;
+  isUpNext: boolean;
   children: React.ReactElement;
 };
 
@@ -17,14 +19,17 @@ const MDDetailContextMenu = ({
   movieTitle,
   imdbId,
   existsInSaved,
+  isUpNext,
   children,
 }: Props) => {
+  const { toggleUpNext } = useMovieActions();
   const router = useRouter();
   const pathname = usePathname();
   const segments = useSegments();
   const isSearchTab = (segments as readonly string[]).includes("search");
   const canShare = movieId != null && !!movieTitle;
   const canPickImage = existsInSaved && movieId != null;
+  const canMarkUpNext = existsInSaved && movieId != null;
 
   const handleShare = () => {
     if (movieId == null || !movieTitle) return;
@@ -68,6 +73,15 @@ const MDDetailContextMenu = ({
             title={`Share ${movieTitle}`}
             icon="square.and.arrow.up"
             onPress={handleShare}
+          />
+        ) : null}
+        {canMarkUpNext ? (
+          <Link.MenuAction
+            title={isUpNext ? "Remove from Up Next" : "Add to Up Next"}
+            icon={isUpNext ? "popcorn" : "popcorn.fill"}
+            onPress={() => {
+              if (movieId != null) toggleUpNext(movieId, isUpNext ? "off" : "on");
+            }}
           />
         ) : null}
         {canPickImage ? (

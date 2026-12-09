@@ -12,6 +12,7 @@ import MDBackground from "./MDBackground";
 import { useCustomTheme } from "@/lib/colorThemes";
 import { Favorited } from "./tagMovies/FavoriteIcons";
 import { Watched } from "./tagMovies/WatchedIcons";
+import { UpNext } from "./tagMovies/UpNextIcons";
 import FetchNotice from "@/components/common/FetchNotice";
 
 type Props = {
@@ -50,6 +51,7 @@ const MDImageDescRow = ({
           movieTitle={storedMovie?.title || movieDetails?.title}
           imdbId={movieDetails?.imdbId}
           existsInSaved={existsInSaved}
+          isUpNext={!!storedMovie?.upNext}
         >
           <View className="relative">
             {/* Favorite Star */}
@@ -74,6 +76,18 @@ const MDImageDescRow = ({
               >
                 <Pressable onPress={() => actions.toggleWatched(storedMovie.id)}>
                   <Watched />
+                </Pressable>
+              </Animated.View>
+            )}
+            {/* Up Next Popcorn */}
+            {!!storedMovie?.upNext && (
+              <Animated.View
+                entering={FadeIn}
+                exiting={FadeOut}
+                className="absolute z-10 top-[-5] right-[-5]"
+              >
+                <Pressable onPress={() => actions.toggleUpNext(storedMovie.id, "off")}>
+                  <UpNext />
                 </Pressable>
               </Animated.View>
             )}

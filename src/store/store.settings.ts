@@ -13,6 +13,7 @@ export type InclusionState = (typeof inclusionStates)[number];
 type FilterCriteria = {
   filterIsWatched?: InclusionState;
   filterIsFavorited?: InclusionState;
+  filterIsUpNext?: InclusionState;
   includeTags?: string[];
   excludeTags?: string[];
   includeGenres?: string[];
@@ -24,6 +25,7 @@ export type FilterStatus = {
   genres: "active" | "inactive";
   watched: "active" | "inactive";
   favorited: "active" | "inactive";
+  upNext: "active" | "inactive";
 };
 export type SavedFilter = {
   id: string;
@@ -33,6 +35,8 @@ export type SavedFilter = {
   index: number;
   filter: FilterCriteria;
   sort: SortField[];
+  // Missing on filters saved before Up Next existed; activating one leaves the switch as it is.
+  upNextFirst?: boolean;
 };
 
 export type SortField = {
@@ -63,6 +67,8 @@ interface SettingsStore {
   // Search across all movies or just the ones available with the applied filtered
   titleSearchScope: "all" | "filteronly";
   sortSettings: SortField[];
+  // Shows marked Up Next sort ahead of everything else.
+  upNextFirst: boolean;
   savedFilters: SavedFilter[];
   defaultFilter: string;
   savedQuickSorts: SavedQuickSort[];
@@ -70,6 +76,8 @@ interface SettingsStore {
     toggleSearchColumns: () => void;
     setIsWatchedState: (inclusionState: InclusionState | 0 | 1 | 2) => void;
     setIsFavoritedState: (inclusionState: InclusionState | 0 | 1 | 2) => void;
+    setIsUpNextState: (inclusionState: InclusionState | 0 | 1 | 2) => void;
+    setUpNextFirst: (upNextFirst: boolean) => void;
     updateTagsFilter: (
       tagType: "include" | "exclude",
       tagId: string,
@@ -122,6 +130,7 @@ const settingsInitialState = {
   savedFilters: [],
   defaultFilter: "",
   sortSettings: defaultSortSettings,
+  upNextFirst: false,
 };
 
 const useSettingsStore = create<SettingsStore>()(
@@ -152,6 +161,15 @@ const useSettingsStore = create<SettingsStore>()(
             },
           }));
         },
+        setIsUpNextState: (inclusionState) => {
+          set((state) => ({
+            filterCriteria: {
+              ...state.filterCriteria,
+              filterIsUpNext: getInclusionValue(inclusionState),
+            },
+          }));
+        },
+        setUpNextFirst: (upNextFirst) => set({ upNextFirst }),
         /**Function handles setting both the include and exclude tags
          * It makes sure that if a tag is added to either include or exclude
          * that is will NOT exist in the other (invervse)
@@ -242,6 +260,7 @@ const useSettingsStore = create<SettingsStore>()(
             genres: "inactive",
             watched: "inactive",
             favorited: "inactive",
+            upNext: "inactive",
           };
           if (filterCriteria.includeTags?.length || filterCriteria.excludeTags?.length) {
             filterStatus.tags = "active";
@@ -257,11 +276,15 @@ const useSettingsStore = create<SettingsStore>()(
           if (filterCriteria.filterIsFavorited !== "off" && filterCriteria.filterIsFavorited) {
             filterStatus.favorited = "active";
           }
+          if (filterCriteria.filterIsUpNext !== "off" && filterCriteria.filterIsUpNext) {
+            filterStatus.upNext = "active";
+          }
           if (
             filterStatus.tags === "active" ||
             filterStatus.genres === "active" ||
             filterStatus.watched === "active" ||
-            filterStatus.favorited === "active"
+            filterStatus.favorited === "active" ||
+            filterStatus.upNext === "active"
           ) {
             filterStatus.overallStatus = "active";
           }
@@ -301,6 +324,7 @@ const useSettingsStore = create<SettingsStore>()(
             set({
               filterCriteria: filter.filter,
               sortSettings: filter.sort,
+              upNextFirst: filter.upNextFirst ?? get().upNextFirst,
             });
           }
         },
@@ -351,6 +375,7 @@ const useSettingsStore = create<SettingsStore>()(
         searchColumns: state.searchColumns,
         filterCriteria: state.filterCriteria,
         sortSettings: state.sortSettings,
+        upNextFirst: state.upNextFirst,
         savedFilters: state.savedFilters,
         defaultFilter: state.defaultFilter,
         savedQuickSorts: state.savedQuickSorts,
