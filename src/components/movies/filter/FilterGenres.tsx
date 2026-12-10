@@ -1,96 +1,66 @@
 import { View } from "react-native";
-import React, { useEffect, useState } from "react";
-import { Text } from "@/components/ui/text";
+import React, { useCallback, useMemo } from "react";
 import GenreCloudEnhanced, { GenreItem } from "@/components/common/TagCloud/GenreCloudEnhanced";
 import useFilterGenres from "./useFilterGenres";
 import { useSettingsActions } from "@/store/store.settings";
-type State = ReturnType<typeof useFilterGenres>[number];
+import useOptimisticFilterState, {
+  cycleFilterState,
+  FilterState,
+  longPressFilterState,
+} from "./useOptimisticFilterState";
 
-const cycleState = (state: State["state"]) => {
-  switch (state) {
-    case "include":
-      return "exclude";
-    case "exclude":
-      return "off";
-    case "off":
-      return "include";
-    default:
-      return "off";
-  }
-};
-
+/**
+ * Tap cycles off -> include -> exclude -> off. Long press toggles off <-> exclude.
+ * State changes are applied optimistically (useOptimisticFilterState) and committed to the
+ * settings store after the chip has repainted.
+ */
 const FilterGenres = () => {
-  // const genres = useMovieStore((state) => state.genreArray);
   const genres = useFilterGenres();
   const actions = useSettingsActions();
-  const [localState, setLocalState] = useState(genres);
-  // Extract the type of the `state` property within each item of `mergedTags`
-  useEffect(() => {
-    setLocalState(genres);
-  }, [genres]);
-  type MergedTagState = (typeof genres)[number]["state"];
-  const handleGenreSelect = (genreState: MergedTagState) => async (genre: string) => {
-    // include -> exclude -> off
-    //~ Setting local genre state for all the genres.
-    const newState = cycleState(genreState);
-    setLocalState((prev) => {
-      let finalGenres = [];
-      for (let g of prev) {
-        if (g.genre === genre) {
-          g.state = newState;
-        }
-        finalGenres.push(g);
+
+  const storeStates = useMemo(
+    () => Object.fromEntries(genres.map((g) => [g.genre, g.state])),
+    [genres]
+  );
+
+  const commit = useCallback(
+    (genre: string, newState: FilterState) => {
+      if (newState === "off") {
+        actions.updateGenresFilter("include", genre, "remove");
+        actions.updateGenresFilter("exclude", genre, "remove");
+        return;
       }
-      return finalGenres;
-    });
-    //~ need to do this to get the state to update before running the action
-    await new Promise((resolve) => setTimeout(() => resolve("dont"), 0));
-    if (newState === "off") {
-      actions.updateGenresFilter("exclude", genre, "remove");
-      actions.updateGenresFilter("include", genre, "remove");
-      return;
-    }
-    actions.updateGenresFilter(newState, genre, "add");
-  };
-  const handleLongPress = (genreState: MergedTagState) => async (genre: string) => {
-    //~ Setting local genre state for all the genres.
-    setLocalState((prev) => {
-      let finalGenres = [];
-      const newState = genreState === "off" ? "exclude" : "include";
-      for (let g of prev) {
-        if (g.genre === genre) {
-          g.state = newState;
-        }
-        finalGenres.push(g);
-      }
-      return finalGenres;
-    });
-    await new Promise((resolve) => setTimeout(() => resolve("dont"), 0));
-    // off -> exclude
-    if (genreState === "off") {
-      actions.updateGenresFilter("exclude", genre, "add");
-      return;
-    }
-    // exclude -> off, include -> off
-    actions.updateGenresFilter("exclude", genre, "remove");
-    actions.updateGenresFilter("include", genre, "remove");
-  };
+      // Adding to one list also removes the genre from the other
+      actions.updateGenresFilter(newState, genre, "add");
+    },
+    [actions]
+  );
+
+  const { states, getState, setState } = useOptimisticFilterState(storeStates, commit);
+
+  const handleGenreSelect = useCallback(
+    async (genre: string) => setState(genre, cycleFilterState(getState(genre))),
+    [getState, setState]
+  );
+  const handleLongPress = useCallback(
+    (genre: string) => setState(genre, longPressFilterState(getState(genre))),
+    [getState, setState]
+  );
+
   return (
     <View>
       <GenreCloudEnhanced>
-        {localState.map((genre) => {
-          return (
-            <GenreItem
-              tagId={genre.genre}
-              tagName={genre.genre}
-              state={genre.state}
-              size="s"
-              onToggleTag={handleGenreSelect(genre.state)}
-              onLongPress={handleLongPress(genre.state)}
-              key={genre.genre}
-            />
-          );
-        })}
+        {genres.map((genre) => (
+          <GenreItem
+            key={genre.genre}
+            tagId={genre.genre}
+            tagName={genre.genre}
+            state={states[genre.genre] ?? "off"}
+            size="s"
+            onToggleTag={handleGenreSelect}
+            onLongPress={handleLongPress}
+          />
+        ))}
       </GenreCloudEnhanced>
     </View>
   );

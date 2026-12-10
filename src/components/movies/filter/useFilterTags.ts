@@ -1,18 +1,15 @@
 import useSettingsStore from "@/store/store.settings";
 import { Tag, useTags } from "@/store/store.shows";
-import React, { useEffect, useState } from "react";
+import { useMemo } from "react";
 
 const useFilterTags = () => {
   const allTags = useTags();
   const includeTags = useSettingsStore((state) => state.filterCriteria.includeTags);
   const excludeTags = useSettingsStore((state) => state.filterCriteria.excludeTags);
-  const [mergedTags, setMergedTags] = useState(() =>
-    getTagsWithState(allTags, includeTags, excludeTags)
+  const mergedTags = useMemo(
+    () => getTagsWithState(allTags, includeTags, excludeTags),
+    [allTags, includeTags, excludeTags]
   );
-
-  useEffect(() => {
-    setMergedTags(getTagsWithState(allTags, includeTags, excludeTags));
-  }, [allTags, includeTags, excludeTags]);
 
   return mergedTags;
 };
