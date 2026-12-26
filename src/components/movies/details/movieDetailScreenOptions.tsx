@@ -1,6 +1,6 @@
 import type { NativeStackNavigationOptions } from "expo-router";
 
-// The movie detail screens are registered directly in the home and search stacks
+// The movie detail screens are registered directly in each tab's stack (lineups, movies, search)
 // ("[showId]/index" and "[showId]/detailimagemodal") rather than in a nested
 // [showId] stack. expo-router's zoom transition only reaches the route the push
 // lands on, and a nested stack would leave the zoom id on its inner index route.

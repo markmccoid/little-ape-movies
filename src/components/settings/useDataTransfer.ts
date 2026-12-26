@@ -118,7 +118,7 @@ export const useDataTransfer = () => {
         "⚠️ Erase All Your Data?",
         `Importing will PERMANENTLY DELETE everything "${user.name}" has: ` +
           `${plural(existing.shows, "movie")}, ${plural(existing.tags, "tag")}, ` +
-          `and all saved filters, quick sorts and sort settings.\n\n` +
+          `and all lineups, saved filters, quick sorts and sort settings.\n\n` +
           `It will be replaced by ${describeBackup(backup)}.\n\n` +
           `This cannot be undone. Export your current data first if you might want it back.`,
         [
@@ -152,14 +152,16 @@ export const useDataTransfer = () => {
 
       applyBackup(currentUser, backup);
       const { library, preferences } = backup;
+      const ownLineups = (library.lineups ?? []).filter((lineup) => !lineup.automatic);
       await notify(
         "Import Complete",
         `Imported ${plural(library.shows.length, "movie")}, ${plural(library.tags.length, "tag")}, ` +
+          `${plural(ownLineups.length, "lineup")}, ` +
           `${plural(preferences.savedFilters.length, "saved filter")} and ` +
           `${plural(preferences.savedQuickSorts.length, "quick sort")}.`
       );
       activateDefaultFilter();
-      router.navigate("/home");
+      router.dismissTo("/movies");
     } catch (error) {
       await notify("Import Failed", `${errorMessage(error)}\n\nYour existing data was not changed.`);
     } finally {

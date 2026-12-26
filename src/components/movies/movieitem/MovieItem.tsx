@@ -88,7 +88,7 @@ const MovieItem = ({ movie, hideAll, column }: Props) => {
         {/* The poster is the zoom source: the detail page grows out of it and shrinks back
             into it on dismiss (iOS only; a plain push elsewhere). */}
         <Link
-          href={{ pathname: "/(auth)/(drawer)/(tabs)/home/[showId]", params: { showId: movie.id } }}
+          href={{ pathname: "/(auth)/(tabs)/movies/[showId]", params: { showId: movie.id } }}
           asChild
         >
           <Link.AppleZoom>

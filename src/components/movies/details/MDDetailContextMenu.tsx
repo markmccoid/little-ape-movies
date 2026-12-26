@@ -1,9 +1,10 @@
 import * as Linking from "expo-linking";
-import { Link, usePathname, useRouter, useSegments, type Href } from "expo-router";
+import { Link, usePathname, useRouter, type Href } from "expo-router";
 import { View } from "react-native";
 import React from "react";
 import { nativeShareItem } from "@/utils/utils";
 import { useMovieActions } from "@/store/store.shows";
+import { tabFor } from "@/utils/tabRoutes";
 
 type Props = {
   movieId: number | undefined;
@@ -25,8 +26,6 @@ const MDDetailContextMenu = ({
   const { toggleUpNext } = useMovieActions();
   const router = useRouter();
   const pathname = usePathname();
-  const segments = useSegments();
-  const isSearchTab = (segments as readonly string[]).includes("search");
   const canShare = movieId != null && !!movieTitle;
   const canPickImage = existsInSaved && movieId != null;
   const canMarkUpNext = existsInSaved && movieId != null;
@@ -45,11 +44,8 @@ const MDDetailContextMenu = ({
 
   const handlePickImage = () => {
     if (movieId == null) return;
-    const pathname = isSearchTab
-      ? "/search/[showId]/detailimagemodal"
-      : "/home/[showId]/detailimagemodal";
     router.navigate({
-      pathname,
+      pathname: `/${tabFor(pathname)}/[showId]/detailimagemodal`,
       params: { showId: String(movieId) },
     });
   };
@@ -82,6 +78,15 @@ const MDDetailContextMenu = ({
             onPress={() => {
               if (movieId != null) toggleUpNext(movieId, isUpNext ? "off" : "on");
             }}
+          />
+        ) : null}
+        {canMarkUpNext ? (
+          <Link.MenuAction
+            title="Lineups…"
+            icon="rectangle.stack"
+            onPress={() =>
+              router.push({ pathname: "/movielineups", params: { showId: String(movieId) } })
+            }
           />
         ) : null}
         {canPickImage ? (

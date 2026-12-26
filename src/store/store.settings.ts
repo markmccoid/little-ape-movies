@@ -10,7 +10,7 @@ const inclusionStates = ["off", "include", "exclude"] as const;
 
 // Derive the type from the array
 export type InclusionState = (typeof inclusionStates)[number];
-type FilterCriteria = {
+export type FilterCriteria = {
   filterIsWatched?: InclusionState;
   filterIsFavorited?: InclusionState;
   filterIsUpNext?: InclusionState;
@@ -30,7 +30,7 @@ export type FilterStatus = {
 export type SavedFilter = {
   id: string;
   name: string;
-  // determine if the filter is shown on side bar
+  // determine if the filter is shown in the header menus on Lineups and Movies
   favorite?: boolean;
   index: number;
   filter: FilterCriteria;
@@ -89,6 +89,8 @@ interface SettingsStore {
       action: "add" | "remove"
     ) => void;
     clearFilters: (filter: "Tags" | "Genres" | "all") => void;
+    // Replaces the whole Active Filter and drops the title search. The sort is kept.
+    replaceFilters: (filterCriteria: FilterCriteria) => void;
     getFilterStatus: () => FilterStatus;
     updateSortSettings: (sortFields: SortField[]) => void;
     addUpdateQuickSort: (newQuickSort: Omit<SavedQuickSort, "index">) => void;
@@ -252,6 +254,7 @@ const useSettingsStore = create<SettingsStore>()(
             filterCriteria: { ...state.filterCriteria, [includeFilter]: [], [excludeFilter]: [] },
           }));
         },
+        replaceFilters: (filterCriteria) => set({ filterCriteria, titleSearchValue: undefined }),
         getFilterStatus: () => {
           const { filterCriteria } = get();
           const filterStatus: FilterStatus = {

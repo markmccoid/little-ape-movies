@@ -10,6 +10,7 @@ import { useFonts } from "expo-font";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Lato_100Thin, Lato_400Regular, Lato_700Bold } from "@expo-google-fonts/lato";
 import * as SplashScreen from "expo-splash-screen";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 // import { useColorScheme } from "react-native";
 import { useColorScheme } from "nativewind";
@@ -133,7 +134,7 @@ const InitialLayout = () => {
     if (!user && inAuthGroup) {
       router.replace("/(signin)");
     } else if (user && !inAuthGroup && !routeNotFound) {
-      router.replace("/(auth)/(drawer)/(tabs)/home");
+      router.replace("/(auth)/(tabs)/lineups");
     }
   }, [segments, user, storesHydrated, appReady, startupError, rootNavigationState, router]);
 
@@ -189,7 +190,8 @@ export default function RootLayout() {
   const colorScheme = colorSchemeObj.colorScheme || "light";
 
   return (
-    <>
+    // Every drag gesture in the app needs this root view above it
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <ThemeProvider value={colorScheme === "dark" ? CustomDarkTheme : CustomLightTheme}>
@@ -200,6 +202,6 @@ export default function RootLayout() {
         </AuthProvider>
       </QueryClientProvider>
       <PortalHost />
-    </>
+    </GestureHandlerRootView>
   );
 }

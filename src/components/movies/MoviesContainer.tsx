@@ -256,12 +256,12 @@ const MoviesContainer = () => {
           <Pressable
             onPress={() => {
               if (noMoviesText.action === "search") {
-                router.push("/(auth)/(drawer)/(tabs)/search");
+                router.push("/(auth)/(tabs)/search");
                 setSearch(titleSearchValue);
                 return;
               }
               // send to filter route
-              router.push("/(auth)/(drawer)/(tabs)/home/filtermodal");
+              router.push("/(auth)/(tabs)/movies/filtermodal");
             }}
             className="justify-center items-center"
           >

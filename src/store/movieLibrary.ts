@@ -38,6 +38,8 @@ export const movieKeys = {
   show: (userId: string, showId: number) => ["library", userId, "show", showId] as const,
   tags: (userId: string) => ["library", userId, "tags"] as const,
   genres: (userId: string) => ["library", userId, "genres"] as const,
+  // Everything about Lineups sits under this key, so a Lineup edit can refresh only these
+  lineups: (userId: string) => ["library", userId, "lineups"] as const,
 };
 
 const requireUserId = () => {

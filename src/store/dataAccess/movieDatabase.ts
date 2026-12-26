@@ -4,6 +4,13 @@ import type { SQLiteBindValue } from "expo-sqlite";
 import type { ProviderInfo } from "@markmccoid/tmdb_api";
 import type { ShowItemType, Tag } from "@/store/movieTypes";
 import { getAllUsers } from "./localStorage-users";
+import {
+  createLineupTables,
+  ensureAutomaticLineups,
+  exportLineups,
+  replaceLineups,
+  type BackupLineup,
+} from "./lineupDatabase";
 import type { ImageColors } from "@/utils/color.utils";
 
 const DATABASE_NAME = "little-ape-movies.db";
@@ -11,7 +18,7 @@ const DATABASE_NAME = "little-ape-movies.db";
 let database: SQLite.SQLiteDatabase | undefined;
 let transactionDepth = 0;
 
-const getMovieDatabase = () => {
+export const getMovieDatabase = () => {
   if (database) return database;
   const db = SQLite.openDatabaseSync(DATABASE_NAME);
   db.execSync(`
@@ -108,6 +115,7 @@ const ensureSchema = (db: SQLite.SQLiteDatabase) => {
     );
     CREATE INDEX IF NOT EXISTS show_genres_by_genre ON show_genres (user_id, genre);
   `);
+  createLineupTables(db);
 
   const showColumns = columnNames(db, "shows");
   if (showColumns.includes("tag_ids")) {
@@ -244,6 +252,8 @@ export type LibrarySnapshot = {
   shows: ShowItemType[];
   tagArray: Tag[];
   streamingProviders: ProviderInfo[];
+  // Missing in data saved before Lineups existed
+  lineups?: BackupLineup[];
 };
 
 const parsePersistedMovieStorage = (raw: string | undefined): LibrarySnapshot => {
@@ -345,6 +355,8 @@ export type ShowListQuery = {
   upNext: InclusionFilter;
   // Shows marked Up Next come before all others, oldest mark first.
   upNextFirst: boolean;
+  // Leaves out Shows the User has put in a Lineup. Automatic Lineups don't count.
+  notInLineup?: boolean;
   includeTags: string[];
   excludeTags: string[];
   includeGenres: string[];
@@ -396,6 +408,13 @@ const buildShowListSql = (query: ShowListQuery) => {
     if (favorited) where.push(favorited);
     const upNext = nullableDateClause("s.up_next", query.upNext);
     if (upNext) where.push(upNext);
+    if (query.notInLineup) {
+      where.push(
+        `NOT EXISTS (
+          SELECT 1 FROM lineup_shows ls WHERE ls.user_id = s.user_id AND ls.show_id = s.id
+        )`
+      );
+    }
 
     for (const tagId of query.includeTags) {
       where.push(
@@ -667,6 +686,7 @@ const importLibrarySnapshot = (userId: string, snapshot: LibrarySnapshot) => {
     db.runSync("DELETE FROM tags WHERE user_id = ?", userId);
     for (const tag of snapshot.tagArray) insertTag(userId, tag);
     for (const show of snapshot.shows) insertShowRow(db, userId, show);
+    replaceLineups(db, userId, snapshot.lineups);
     saveStreamingProviders(userId, snapshot.streamingProviders);
     db.runSync(
       `INSERT INTO movie_storage_migrations (user_id, migrated_at) VALUES (?, ?)
@@ -688,7 +708,11 @@ export const migrateUserMovieStorage = (userId: string) => {
     "SELECT user_id FROM movie_storage_migrations WHERE user_id = ?",
     userId
   );
-  if (existing) return;
+  if (existing) {
+    // Users from before Lineups existed get the automatic ones here
+    withMovieTransaction(() => ensureAutomaticLineups(db, userId));
+    return;
+  }
   const userStorage = new MMKV({ id: `${userId}.storage` });
   importLibrarySnapshot(userId, parsePersistedMovieStorage(userStorage.getString("movie-storage")));
 };
@@ -704,6 +728,7 @@ export const deleteUserMovies = (userId: string) => {
   withMovieTransaction(() => {
     db.runSync("DELETE FROM shows WHERE user_id = ?", userId);
     db.runSync("DELETE FROM tags WHERE user_id = ?", userId);
+    db.runSync("DELETE FROM lineups WHERE user_id = ?", userId);
     db.runSync("DELETE FROM user_movie_cache WHERE user_id = ?", userId);
     db.runSync("DELETE FROM movie_storage_migrations WHERE user_id = ?", userId);
   });
@@ -725,7 +750,12 @@ export const readUserLibrary = (userId: string): LibrarySnapshot => {
   const shows = db
     .getAllSync<ShowRow>(`${SHOW_SELECT} WHERE s.user_id = ? ORDER BY s.id`, userId)
     .map(rowToShow);
-  return { shows, tagArray: listTags(userId), streamingProviders: listStreamingProviders(userId) };
+  return {
+    shows,
+    tagArray: listTags(userId),
+    streamingProviders: listStreamingProviders(userId),
+    lineups: exportLineups(db, userId),
+  };
 };
 
 // Deletes everything the user has, then loads the snapshot, in one transaction.

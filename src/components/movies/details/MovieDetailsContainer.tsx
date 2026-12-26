@@ -19,6 +19,7 @@ import MDDeleteButton from "./MDButtonDelete";
 import MDButtonAdd from "./MDButtonAdd";
 import MDTagsAnim from "./tagMovies/MDTagsAnim";
 import MDFavWatched from "./tagMovies/MDFavWatched";
+import MDLineupsButton from "./MDLineupsButton";
 import HiddenContainers from "./MovieDetailsHiddenContainers";
 
 const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
@@ -124,6 +125,7 @@ const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
             <View className="mx-2 mt-[4]">
               <MDFavWatched storedMovie={storedMovie} />
             </View>
+            <MDLineupsButton movieId={movieId} />
           </View>
         )}
         {/* shouldRender is set inside requestAnimationFrame */}
