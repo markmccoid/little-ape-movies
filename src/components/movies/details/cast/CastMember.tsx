@@ -40,7 +40,7 @@ const CastMember = ({ castInfo }: Props) => {
     <View className="px-[5] my-[4]">
       {/* The photo is the zoom source: the person page grows out of it and shrinks back
           into it on dismiss (iOS only; a plain push elsewhere). The pathname keeps the push
-          in the current tab's stack (Home or Search), like movie detail. */}
+          in the current tab's stack, like movie detail. */}
       <Link
         href={{
           pathname: personPathnameFor(pathname),

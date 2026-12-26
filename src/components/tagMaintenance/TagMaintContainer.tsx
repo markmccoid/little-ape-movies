@@ -11,7 +11,6 @@ import { Tag, useMovieActions, useTags } from "@/store/store.shows";
 
 import { SymbolView } from "expo-symbols";
 import { useNavigation, useTheme, type NativeStackNavigationOptions } from "expo-router";
-import { useHeaderHeight } from "expo-router/build/react-navigation/elements/index";
 import TagMaintItem from "./TagMaintItem";
 import DragDropEntry, { TScrollFunctions } from "@/components/common/DragAndSort/DragDropEntry";
 import DragItem from "@/components/common/DragAndSort/DragItem";
@@ -71,7 +70,6 @@ export default function TagMaintContainer() {
   const tags = useTags();
   const navigation = useNavigation();
   const actions = useMovieActions();
-  const headerHeight = useHeaderHeight();
   const [localTags, setLocalTags] = useState<Tag[]>();
 
   useEffect(() => {
@@ -91,9 +89,7 @@ export default function TagMaintContainer() {
   };
 
   return (
-    // The header is transparent, so start the list below it. Padding (not a
-    // scroll inset) keeps DragDropEntry's drag auto-scroll math based at 0.
-    <View className="flex-1" style={{ paddingTop: headerHeight }}>
+    <View className="flex-1">
       <DragDropEntry
         scrollStyles={{ width: "100%", height: "30%" }}
         updatePositions={(positions) =>

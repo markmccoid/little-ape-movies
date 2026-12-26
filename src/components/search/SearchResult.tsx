@@ -1,5 +1,5 @@
 import { View, TouchableOpacity, Pressable, Keyboard } from "react-native";
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import MovieImage from "../common/MovieImage";
 import { movieSearchByTitle_Results } from "@markmccoid/tmdb_api";
 import { MovieSearchResults, useSearchStore } from "@/store/store.search";
@@ -8,6 +8,7 @@ import { useCustomTheme } from "@/lib/colorThemes";
 import { Link, usePathname } from "expo-router";
 import useImageSize from "@/hooks/useImageSize";
 import { Text } from "@/components/ui/text";
+import { movieDetailPathnameFor } from "@/utils/tabRoutes";
 
 //~~  SearchResult Component
 type Props = {
@@ -26,11 +27,8 @@ const SearchResult = ({
 }: Props) => {
   const pathName = usePathname();
 
-  // Open detail in whichever tab's stack we're in (search, or home for recommendations).
-  const detailPathname = useMemo(
-    () => (pathName.includes("/search") ? ("/search/[showId]" as const) : ("/home/[showId]" as const)),
-    [pathName]
-  );
+  // Open detail in whichever tab's stack we're in; recommendations show in all of them.
+  const detailPathname = movieDetailPathnameFor(pathName);
 
   const [isLocallyAdded, setIsLocallyAdded] = useState(movie.existsInSaved);
   const { imageHeight, imageWidth } = useImageSize(numColumns);

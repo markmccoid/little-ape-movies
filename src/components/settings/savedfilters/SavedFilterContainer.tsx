@@ -18,7 +18,6 @@ import { Positions, sortArray } from "@/components/common/DragAndSort/helperFunc
 import { useCustomTheme } from "@/lib/colorThemes";
 import SortEditor from "../quickSorts/SortEditor";
 import SelectDefaultFilter from "../SelectDefaultFilter";
-import HomeButton from "@/components/drawer/HomeButton";
 import showConfirmationPrompt from "@/components/common/showConfirmationPrompt";
 
 const ROW_HEIGHT = 40;
@@ -38,8 +37,7 @@ const SavedFilterContainer = () => {
     navigation.setOptions({
       // Reset to defaults on unmount
       headerLeft: undefined,
-      headerRight: () => <HomeButton />,
-
+      headerRight: undefined,
       title: "Saved Filters",
     });
   };

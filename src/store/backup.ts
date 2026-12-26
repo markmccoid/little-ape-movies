@@ -9,6 +9,7 @@ import {
   readUserLibrary,
   replaceUserLibrary,
 } from "./dataAccess/movieDatabase";
+import { isAutomaticLineup, type BackupLineup } from "./dataAccess/lineupDatabase";
 import type { ShowItemType, Tag } from "./movieTypes";
 import useSettingsStore, {
   type SavedFilter,
@@ -19,7 +20,7 @@ import useMovieUiStore from "./store.movieUi";
 import { queryClient } from "./queryClient";
 import { eventBus } from "./eventBus";
 
-// A Backup holds one User's Library and Preferences (see CONTEXT.md).
+// A Backup holds one User's Library and Preferences (see GLOSSARY.md).
 export const BACKUP_FORMAT = "little-ape-movies-backup";
 export const BACKUP_VERSION = 1;
 
@@ -42,6 +43,8 @@ export type Backup = {
     shows: ShowItemType[];
     tags: Tag[];
     streamingProviders: ProviderInfo[];
+    // Missing in backups made before Lineups existed
+    lineups?: BackupLineup[];
   };
   preferences: BackupPreferences;
 };
@@ -62,6 +65,7 @@ export const buildBackup = (user: User): Backup => {
       shows: library.shows,
       tags: library.tagArray,
       streamingProviders: library.streamingProviders,
+      lineups: library.lineups,
     },
     preferences: {
       searchColumns: settings.searchColumns,
@@ -129,6 +133,24 @@ const isQuickSort = (value: unknown): value is SavedQuickSort =>
   Array.isArray(value.sort) &&
   value.sort.every(isSortField);
 
+const isBackupLineup = (value: unknown): value is BackupLineup =>
+  isRecord(value) &&
+  typeof value.id === "string" &&
+  typeof value.name === "string" &&
+  typeof value.showOnHome === "boolean" &&
+  (value.automatic === null || isAutomaticLineup(value.automatic)) &&
+  Array.isArray(value.showIds) &&
+  value.showIds.every((showId) => typeof showId === "number");
+
+const parseLineups = (value: unknown): BackupLineup[] | undefined => {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || !value.every(isBackupLineup)) throw invalid("lineups");
+  if (new Set(value.map((lineup) => lineup.id)).size !== value.length) {
+    throw invalid("duplicate lineup");
+  }
+  return value;
+};
+
 const parsePreferences = (value: unknown): BackupPreferences => {
   if (!isRecord(value)) throw invalid("preferences are missing");
   const { searchColumns, sortSettings, upNextFirst, savedFilters, defaultFilter, savedQuickSorts } =
@@ -195,7 +217,12 @@ export const parseBackup = (raw: string): Backup => {
     exportedAt: typeof parsed.exportedAt === "string" ? parsed.exportedAt : "",
     appVersion: typeof parsed.appVersion === "string" ? parsed.appVersion : "unknown",
     userName: typeof parsed.userName === "string" ? parsed.userName : "unknown",
-    library: { shows, tags, streamingProviders },
+    library: {
+      shows,
+      tags,
+      streamingProviders,
+      lineups: parseLineups(parsed.library.lineups),
+    },
     preferences: parsePreferences(parsed.preferences),
   };
 };
@@ -207,6 +234,7 @@ export const applyBackup = (user: User, backup: Backup) => {
     shows: backup.library.shows,
     tagArray: backup.library.tags,
     streamingProviders: backup.library.streamingProviders,
+    lineups: backup.library.lineups,
   });
 
   useMovieUiStore.getState().clearPendingChanges();
