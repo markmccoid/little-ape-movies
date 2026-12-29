@@ -46,22 +46,21 @@ const WatchedGrid = ({ lineup, shows, width }: GridProps) => {
   );
 };
 
-//~ Up Next or the User's own Lineup. Posters only move while reordering; at any other time a
-//~ long press belongs to their menu. Both use this one grid, so it keeps its scroll position.
+//~ Up Next or the User's own Lineup. Hold a poster and drag to reorder.
 //~ Every card is mounted (react-native-sortables does not virtualize).
 const SortableLineupGrid = ({
   lineup,
   shows,
   width,
-  isReordering,
-}: GridProps & { isReordering: boolean }) => {
+  isEditing,
+}: GridProps & { isEditing: boolean }) => {
   const { colors } = useCustomTheme();
   const scrollableRef = useAnimatedRef<Animated.ScrollView>();
   const renderItem = useCallback<SortableGridRenderItem<LineupShow>>(
     ({ item }) => (
-      <LineupGridItem show={item} lineup={lineup} width={width} isReordering={isReordering} />
+      <LineupGridItem show={item} lineup={lineup} width={width} isEditing={isEditing} />
     ),
-    [lineup, width, isReordering]
+    [lineup, width, isEditing]
   );
 
   return (
@@ -79,7 +78,6 @@ const SortableLineupGrid = ({
         rowGap={ROW_GAP}
         columnGap={COLUMN_GAP}
         scrollableRef={scrollableRef}
-        sortEnabled={isReordering}
         hapticsEnabled
         onDragEnd={({ indexToKey }) => updateLineupShowOrder(lineup, indexToKey.map(Number))}
       />
@@ -92,7 +90,7 @@ const LineupGrid = ({ lineupId }: { lineupId: string }) => {
   const { colors } = useCustomTheme();
   const lineup = useLineup(lineupId);
   const shows = useLineupShows(lineupId);
-  const [isReordering, setIsReordering] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const navigation = useNavigation();
   const { width: windowWidth } = useWindowDimensions();
   const width = (windowWidth - EDGE * 2 - COLUMN_GAP) / 2;
@@ -108,31 +106,23 @@ const LineupGrid = ({ lineupId }: { lineupId: string }) => {
 
   return (
     <>
-      <Stack.Screen options={{ title: isReordering ? "Drag to Reorder" : lineup.name }} />
-      {canReorderShows(lineup) && (
+      <Stack.Screen options={{ title: lineup.name }} />
+      {!lineup.automatic && (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button
             icon="plus"
             accessibilityLabel="Add Movies"
-            hidden={isReordering || !!lineup.automatic}
             onPress={addMovies}
           />
           <Stack.Toolbar.Button
-            icon={isReordering ? "checkmark" : "arrow.up.arrow.down"}
-            accessibilityLabel={
-              isReordering
-                ? "Done"
-                : lineup.automatic
-                  ? "Reorder Movies"
-                  : "Reorder or Remove Movies"
-            }
-            hidden={shows.length === 0 && !isReordering}
-            onPress={() => setIsReordering((reordering) => !reordering)}
+            icon={isEditing ? "checkmark" : "minus.circle"}
+            accessibilityLabel={isEditing ? "Done" : "Remove Movies"}
+            hidden={shows.length === 0 && !isEditing}
+            onPress={() => setIsEditing((editing) => !editing)}
           />
           <Stack.Toolbar.Button
             icon="slider.horizontal.3"
             accessibilityLabel="Edit Lineup"
-            hidden={isReordering || !!lineup.automatic}
             onPress={() => router.push({ pathname: "/lineupeditor", params: { lineupId } })}
           />
         </Stack.Toolbar>
@@ -154,12 +144,7 @@ const LineupGrid = ({ lineupId }: { lineupId: string }) => {
           )}
         </View>
       ) : canReorderShows(lineup) ? (
-        <SortableLineupGrid
-          lineup={lineup}
-          shows={shows}
-          width={width}
-          isReordering={isReordering}
-        />
+        <SortableLineupGrid lineup={lineup} shows={shows} width={width} isEditing={isEditing} />
       ) : (
         <WatchedGrid lineup={lineup} shows={shows} width={width} />
       )}
