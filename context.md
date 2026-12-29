@@ -50,10 +50,9 @@ Add Movie keeps the system search role, so iOS places it on its own at the right
 
 ### A whole Lineup
 
-- Two-column grid. A long press on a poster always opens its menu, the same as on the Lineups tab.
-- **Reorder** (the arrows in the header) switches the grid to dragging. Posters have no link or menu while it is on, so nothing competes with the drag. In the user's own Lineups it also shows the remove badges. The checkmark ends it.
-- Before this, a long press dragged in the user's own Lineups but opened the menu in Up Next, where dragging wasn't possible at all.
-- Up Next can be reordered too. Watched can't, because it follows the watched dates.
+- Two-column grid. Hold a poster and drag to reorder, the same as in Little Ape TV. These posters have no menu, because it would take the long press away from the drag. The menu is still on the Lineups tab.
+- **Remove** (the minus in the header, only in the user's own Lineups) shows the remove badges. The checkmark ends it.
+- Up Next can be reordered too. Watched can't, because it follows the watched dates, so its posters keep the menu.
 - Automatic Lineups have no add, remove or edit.
 
 ### Filling a Lineup
