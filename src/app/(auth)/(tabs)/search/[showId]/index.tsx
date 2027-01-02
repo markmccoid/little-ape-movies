@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { useLocalSearchParams, useNavigation, type NativeStackNavigationOptions } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import MovieDetailsContainer from "@/components/movies/details/MovieDetailsContainer";
 import { View, Text, Image, Dimensions } from "react-native";
 import { useShow } from "@/store/store.shows";
@@ -18,14 +18,6 @@ const MovieDetailSearch = () => {
 
   const { movieDetails, isLoading, isError } = useMovieDetailData(parseInt(showId));
   const [shouldRender, setShouldRender] = React.useState(false);
-  const navigation = useNavigation();
-
-  // Title shows in the transparent header; set it once the movie's title is known.
-  const title = storedMovie?.title || movieDetails?.title || "";
-  useEffect(() => {
-    const options: NativeStackNavigationOptions = { title };
-    navigation.setOptions(options);
-  }, [title]);
 
   useEffect(() => {
     requestAnimationFrame(() => {
@@ -51,7 +43,6 @@ const MovieDetailSearch = () => {
     </View>
   );
 
-  // - Title is set in MovieDetailsContainer useFocusEffect()
   // if (!isLoading && !omdbLoading) {
   //   return <MovieDetailsContainer movieId={parseInt(showId, 10)} />;
   // }

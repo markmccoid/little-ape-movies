@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { useLocalSearchParams, useNavigation, type NativeStackNavigationOptions } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import MovieDetailsContainer from "@/components/movies/details/MovieDetailsContainer";
 import { View, Text, Image, Dimensions, ScrollView } from "react-native";
 import { useShow } from "@/store/store.shows";
@@ -15,14 +15,6 @@ const MovieDetailMovies = () => {
 
   const { movieDetails, isLoading, isError } = useMovieDetailData(parseInt(showId));
   const [shouldRender, setShouldRender] = React.useState(false);
-  const navigation = useNavigation();
-
-  // Title shows in the transparent header; set it once the movie's title is known.
-  const title = storedMovie?.title || movieDetails?.title || "";
-  useEffect(() => {
-    const options: NativeStackNavigationOptions = { title };
-    navigation.setOptions(options);
-  }, [title]);
 
   useEffect(() => {
     requestAnimationFrame(() => {
