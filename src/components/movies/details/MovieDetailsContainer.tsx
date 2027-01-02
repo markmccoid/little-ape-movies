@@ -6,13 +6,16 @@ import {
   Pressable,
   TouchableOpacity,
 } from "react-native";
-import React, { useCallback, useEffect, useState } from "react";
-import { Link, useRouter, useNavigation } from "expo-router";
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/build/react-navigation/elements/index";
 import { MovieDetails, useMovieDetailData, useOMDBData } from "@/store/dataHooks";
 import { useMovieActions, useShow } from "@/store/store.shows";
 import { movieSearchByTitle_Results } from "@markmccoid/tmdb_api";
 import MDImageDescRow from "./MDImageDescRow";
 import MDDetails from "./MDDetails";
+import MDTitle from "./MDTitle";
 import MDRatings from "./MDRatings";
 import { eventBus } from "@/store/eventBus";
 import MDDeleteButton from "./MDButtonDelete";
@@ -25,7 +28,6 @@ import HiddenContainers from "./MovieDetailsHiddenContainers";
 const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
   const router = useRouter();
 
-  const navigation = useNavigation();
   const movieActions = useMovieActions();
   const { data: savedMovie } = useShow(movieId);
   const storedMovie = savedMovie ?? undefined;
@@ -33,12 +35,26 @@ const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
   const existsInSaved = !!storedMovie?.existsInSaved;
   const { movieDetails, isLoading, isError } = useMovieDetailData(movieId);
   const { data: omdbData, isLoading: omdbLoading } = useOMDBData(movieDetails?.imdbId);
-  //!! We need have local state so that we only update component AFTER
-  //!! it has received focus (see isFocused page)
-  const [movieTitle, setMovieTitle] = useState<string>(movieDetails?.title || "");
-  //!!
+  const title = storedMovie?.title || movieDetails?.title || "";
 
-  const isFocused = navigation.isFocused();
+  // The header is transparent: iOS insets the page below it, so the resting
+  // contentOffset is -headerHeight.
+  const headerHeight = useHeaderHeight();
+  const titleHeight = useRef(0);
+  const scrollY = useRef(0);
+  const [isTitleScrolledAway, setIsTitleScrolledAway] = useState(false);
+  // Runs on layout too: the title can load after the page has reported its scroll position.
+  const updateTitleScrolledAway = () =>
+    setIsTitleScrolledAway(titleHeight.current > 0 && scrollY.current >= titleHeight.current);
+  const handleTitleLayout = useCallback((event: LayoutChangeEvent) => {
+    titleHeight.current = event.nativeEvent.layout.height;
+    updateTitleScrolledAway();
+  }, []);
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scrollY.current = event.nativeEvent.contentOffset.y + headerHeight;
+    updateTitleScrolledAway();
+  };
+
   const [shouldRender, setShouldRender] = React.useState(false);
 
   // determines when the "where to watch" and below items load.
@@ -55,14 +71,6 @@ const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
     await movieActions.addShow(movieDetails);
   }, [movieDetails]);
 
-
-  // Once we are focused and not loading, update the local state
-  // Local state will be used to update the component
-  useEffect(() => {
-    if (isFocused && !isLoading) {
-      setMovieTitle(storedMovie?.title || movieDetails?.title || "");
-    }
-  }, [isFocused, isLoading]);
 
   //~ Update streaming providers
   useEffect(() => {
@@ -91,7 +99,14 @@ const MovieDetailsContainer = ({ movieId }: { movieId: number }) => {
         // content below the header and above the tab bar.
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 15 }}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
       >
+        <MDTitle
+          title={title}
+          isScrolledAway={isTitleScrolledAway}
+          onLayout={handleTitleLayout}
+        />
         {/* IMAGE and DESC */}
         <View>
           <MDImageDescRow
